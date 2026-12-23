@@ -10,13 +10,23 @@
  */
 import ts from 'typescript';
 import vm from 'node:vm';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { extraExercises } from '../src/content/extra/exercises';
 import { exercisesByChapter } from '../src/content/ts/exercises';
-import { normalizeFiles, type Exercise, type Files, type TestCase } from '../src/content/types';
-import { findBanned } from '../src/runtime/banned';
+import { normalizeFiles, type Exercise, type Files } from '../src/content/types';
+import { findBanned, findRejected } from '../src/runtime/banned';
 import { grade, withTypeTests, type Diagnostic, type Verdict } from '../src/runtime/grade';
-import { testsAppendix, type RunResult } from '../src/runtime/protocol';
+import { AMBIENT_TYPES } from '../src/runtime/libs/ambient';
+import { loadLibs } from '../src/runtime/libs';
+import { replaceImportMeta } from '../src/runtime/libs/node';
+import { HARNESS_FILE, jsonModule, testsAppendix, type RunResult } from '../src/runtime/protocol';
+import { gradeRust, rustProgram } from '../src/runtime/rust';
 import { createSandbox, describeError, type LogLine } from '../src/runtime/sandbox';
 import { runTests } from '../src/runtime/testRunner';
+import { collectLibTypes } from './lib-types';
 
 /** src/runtime/monaco.ts の COMPILER_OPTIONS とそろえる */
 const options: ts.CompilerOptions = {
@@ -25,6 +35,7 @@ const options: ts.CompilerOptions = {
   moduleResolution: ts.ModuleResolutionKind.Node10,
   lib: ['lib.es2022.d.ts', 'lib.dom.d.ts'],
   strict: true,
+  jsx: ts.JsxEmit.ReactJSX,
   noEmit: true,
   moduleDetection: ts.ModuleDetectionKind.Force,
   types: [],
@@ -36,13 +47,26 @@ let reportUnhandled: (err: unknown) => void = () => {};
 process.on('unhandledRejection', (err) => reportUnhandled(err));
 const libCache = new Map<string, ts.SourceFile | undefined>();
 
-function typecheck(files: Files): Diagnostic[] {
+/** 演習で使うライブラリの型（ブラウザでは src/runtime/libs/types.ts がエディタに読み込む） */
+function libFiles(ex: Exercise): Files {
+  return Object.assign(
+    {},
+    ...(ex.libs ?? []).map((id) => ({
+      ...(id === 'react' || id === 'hono' ? collectLibTypes(id) : {}),
+      ...(AMBIENT_TYPES[id] ? { [`__libs__/${id}.d.ts`]: AMBIENT_TYPES[id] } : {}),
+    })),
+  );
+}
+
+function typecheck(ex: Exercise, own: Files): Diagnostic[] {
   const root = '/virtual/';
-  const virtual = new Map(Object.entries(files).map(([n, c]) => [root + n, c]));
+  const libs = libFiles(ex);
+  const sources = Object.fromEntries(Object.entries({ ...ex.support, ...own }).filter(([n]) => /\.tsx?$/.test(n)));
+  const virtual = new Map(Object.entries({ ...libs, ...sources }).map(([n, c]) => [root + n, c]));
   const host: ts.CompilerHost = {
     ...baseHost,
     fileExists: (f) => virtual.has(f) || baseHost.fileExists(f),
-    directoryExists: (d) => d === root.slice(0, -1) || d.startsWith(root) || (baseHost.directoryExists?.(d) ?? false),
+    directoryExists: (d) => d === root.slice(0, -1) || [...virtual.keys()].some((f) => f.startsWith(`${d.replace(/\/$/, '')}/`)) || (baseHost.directoryExists?.(d) ?? false),
     readFile: (f) => virtual.get(f) ?? baseHost.readFile(f),
     getSourceFile: (f, lang) => {
       const text = virtual.get(f);
@@ -51,10 +75,10 @@ function typecheck(files: Files): Diagnostic[] {
       return libCache.get(f);
     },
   };
-  const program = ts.createProgram([...virtual.keys()], options, host);
+  const program = ts.createProgram([...Object.keys(sources), ...Object.keys(libs).filter((n) => n.startsWith('__libs__/'))].map((n) => root + n), options, host);
   const all = [...program.getSyntacticDiagnostics(), ...program.getSemanticDiagnostics()];
   return all
-    .filter((d) => d.category === ts.DiagnosticCategory.Error && d.file && virtual.has(d.file.fileName))
+    .filter((d) => d.category === ts.DiagnosticCategory.Error && d.file && d.file.fileName.slice(root.length) in sources)
     .map((d) => {
       const { line, character } = d.file!.getLineAndCharacterOfPosition(d.start ?? 0);
       return {
@@ -67,37 +91,57 @@ function typecheck(files: Files): Diagnostic[] {
     });
 }
 
-async function execute(files: Files, tests: TestCase[] | undefined): Promise<RunResult> {
+async function execute(ex: Exercise, own: Files): Promise<RunResult> {
+  const tests = ex.tests;
+  const files: Files = { ...own, ...ex.support, ...(ex.harness ? { [HARNESS_FILE]: ex.harness } : {}) };
   const logs: LogLine[] = [];
   const errors: string[] = [];
-  const sandbox = createSandbox((l) => logs.push(l), (e) => errors.push(describeError(e)));
+  const report = (e: unknown) => {
+    if (e instanceof Error && e.name === 'ProcessExit') return;
+    errors.push(describeError(e));
+  };
+  const sandbox = createSandbox((l) => logs.push(l), report);
   // 学習者のコードで起きた未処理の Promise の失敗は、この実行のエラーとして記録する
-  reportUnhandled = (e) => errors.push(describeError(e));
+  reportUnhandled = report;
   const g = sandbox.globals;
   const names = Object.keys(files);
-  const entry = names[0];
+  const entry = ex.harness ? HARNESS_FILE : names[0];
   const js = Object.fromEntries(
     names.map((n) => [
       n,
-      ts.transpileModule(files[n], {
-        compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+      ts.transpileModule(n.endsWith('.json') ? jsonModule(files[n]) : replaceImportMeta(files[n], n), {
+        compilerOptions: {
+          target: ts.ScriptTarget.ES2022,
+          module: ts.ModuleKind.CommonJS,
+          jsx: ts.JsxEmit.ReactJSX,
+          esModuleInterop: true,
+        },
       }).outputText + (n === entry ? testsAppendix(tests, 'cjs') : ''),
     ]),
   );
   const cache = new Map<string, Record<string, unknown>>();
-  const params = 'exports, require, module, console, setTimeout, clearTimeout, setInterval, clearInterval, fetch';
+  const params = 'exports, require, module, console, setTimeout, clearTimeout, setInterval, clearInterval, fetch, process';
+  // 必要なら毎回新しく読み込む（コマンドを何度も実行する問題で使う）
+  const { modules, process: nodeProcess } = await loadLibs(ex.libs, async (name) => {
+    cache.delete(name);
+    await load(name, true).done;
+  });
+  if (ex.libs?.includes('react')) (globalThis as Record<string, unknown>).window ??= new EventTarget();
 
   const load = (name: string, isEntry: boolean): { exports: Record<string, unknown>; done: Promise<unknown> } => {
     const exports: Record<string, unknown> = {};
     cache.set(name, exports);
     const require = (spec: string) => {
-      const base = spec.replace(/^\.\//, '').replace(/\.(js|ts)$/, '');
-      const target = names.find((n) => n.replace(/\.ts$/, '') === base);
+      // __esModule を付けて、default を持つ ES モジュールとして扱わせる
+      if (modules[spec]) return { ...modules[spec], default: modules[spec].default ?? modules[spec], __esModule: true };
+      if (spec.endsWith('.css')) return { __esModule: true, default: new Proxy({}, { get: (_, k) => String(k) }) };
+      const stem = (n: string) => n.replace(/^\.\//, '').replace(/\.(js|tsx?)$/, '');
+      const target = names.find((n) => stem(n) === stem(spec));
       if (!target) throw new Error(`Cannot find module '${spec}'`);
       return cache.get(target) ?? load(target, false).exports;
     };
     const wrapper = isEntry ? `(async function (${params}) {\n${js[name]}\n})` : `(function (${params}) {\n${js[name]}\n})`;
-    (globalThis as Record<string, unknown>).__verify_args__ = [exports, require, { exports }, g.console, g.setTimeout, g.clearTimeout, g.setInterval, g.clearInterval, g.fetch];
+    (globalThis as Record<string, unknown>).__verify_args__ = [exports, require, { exports }, g.console, g.setTimeout, g.clearTimeout, g.setInterval, g.clearInterval, g.fetch, nodeProcess];
     // 同期的に動く部分（無限ループなど）は timeout で止める
     const done = vm.runInThisContext(`${wrapper}(...globalThis.__verify_args__)`, { filename: name, timeout: 2000 }) as unknown;
     return { exports, done: Promise.resolve(done) };
@@ -122,17 +166,34 @@ async function execute(files: Files, tests: TestCase[] | undefined): Promise<Run
   return { logs, tests: testResults, errors, timedOut };
 }
 
+/** 手元に rustc がないときは null。serde は使わない問題だけなので、derive ごと消してコンパイルする */
+function judgeRust(ex: Exercise, files: Files) {
+  if (spawnSync('rustc', ['--version']).error) return null;
+  const dir = mkdtempSync(join(tmpdir(), 'verify-rust-'));
+  try {
+    const src = rustProgram(ex, Object.values(files)[0]).replace('use serde::Serialize;', '').replace('#[derive(Serialize)]', '');
+    writeFileSync(join(dir, 'main.rs'), src);
+    const build = spawnSync('rustc', ['--edition', '2021', '-o', join(dir, 'main'), join(dir, 'main.rs')], { encoding: 'utf8' });
+    const run = build.status === 0 ? spawnSync(join(dir, 'main'), { encoding: 'utf8', timeout: 5000 }) : null;
+    const out = { success: run?.status === 0, stdout: run?.stdout ?? '', stderr: build.stderr + (run?.stderr ?? '') };
+    return { ...gradeRust(ex, out), diagnostics: [], typeTestDiagnostics: [] };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 async function judge(ex: Exercise, files: Files) {
-  const diagnostics = typecheck(files);
+  const diagnostics = typecheck(ex, files);
   let typeTestDiagnostics: Diagnostic[] = [];
   if (ex.typeTests) {
     const entry = Object.keys(files)[0];
     const { code, firstTestLine } = withTypeTests(files[entry], ex.typeTests);
-    typeTestDiagnostics = typecheck({ ...files, [entry]: code }).filter((d) => d.file === entry && d.line >= firstTestLine);
+    typeTestDiagnostics = typecheck(ex, { ...files, [entry]: code }).filter((d) => d.file === entry && d.line >= firstTestLine);
   }
   const banned = [...new Set(Object.values(files).flatMap((c) => findBanned(c, ex.forbid)))];
-  const run = await execute(files, ex.tests);
-  return { verdict: grade(ex, { diagnostics, typeTestDiagnostics, banned, run }), diagnostics, run, typeTestDiagnostics };
+  const rejected = [...new Set(Object.values(files).flatMap((c) => findRejected(c, ex.reject)))];
+  const run = await execute(ex, files);
+  return { verdict: grade(ex, { diagnostics, typeTestDiagnostics, banned, rejected, run }), diagnostics, run, typeTestDiagnostics };
 }
 
 function describe(v: Verdict, d: Diagnostic[], run: RunResult, tt: Diagnostic[]) {
@@ -151,7 +212,7 @@ let failures = 0;
 let count = 0;
 const ids = new Set<string>();
 
-for (const [chapterId, list] of Object.entries(exercisesByChapter)) {
+for (const [chapterId, list] of Object.entries({ ...exercisesByChapter, ...extraExercises })) {
   if (filter && !chapterId.startsWith(filter)) continue;
   for (const ex of list) {
     count++;
@@ -164,6 +225,21 @@ for (const [chapterId, list] of Object.entries(exercisesByChapter)) {
     }
     if (ex.kind === 'function' && !ex.tests?.length) problems.push('  tests がありません');
     if (ex.kind === 'type' && !ex.typeTests) problems.push('  typeTests がありません');
+    if ((ex.kind === 'app' || ex.kind === 'config') && !(ex.harness && ex.tests?.length)) problems.push('  harness か tests がありません');
+
+    if (ex.language === 'rust') {
+      const sol = judgeRust(ex, normalizeFiles(ex.solution));
+      const init = judgeRust(ex, normalizeFiles(ex.initial));
+      if (!sol || !init) {
+        console.log(`- ${ex.id} ${ex.title}（rustc がないので確かめていません）`);
+        continue;
+      }
+      if (!sol.verdict.passed) problems.push(`  解答例が不正解になります\n${describe(sol.verdict, [], sol.run, [])}`);
+      if (init.verdict.passed) problems.push('  初期コードのままで正解になってしまいます');
+      if (problems.length) failures++;
+      console.log(`${problems.length ? '✗' : '✓'} ${ex.id} ${ex.title}${problems.length ? `\n${problems.join('\n')}` : ''}`);
+      continue;
+    }
 
     const sol = await judge(ex, normalizeFiles(ex.solution));
     if (!sol.verdict.passed) problems.push(`  解答例が不正解になります\n${describe(sol.verdict, sol.diagnostics, sol.run, sol.typeTestDiagnostics)}`);

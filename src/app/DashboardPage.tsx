@@ -297,7 +297,7 @@ function resumeChapter(p: ProgressState): ChapterMeta {
 }
 
 function exerciseStats(p: ProgressState) {
-  const all = allChapters.flatMap((c) => c.exercises);
+  const all = allChapters.flatMap((c) => [...c.exercises, ...(c.inlineExercises ?? [])]);
   const solved = all.filter((e) => p.solved[e.id]);
   return {
     total: all.length,

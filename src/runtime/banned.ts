@@ -1,3 +1,5 @@
+import type { Exercise } from '../content/types';
+
 /**
  * any や型アサーションによる「ごまかし」を見つける（仕様書 3.3）。
  * コメント・文字列の中身を空白に置き換えてから、単語として探す。
@@ -16,6 +18,13 @@ export function findBanned(code: string, forbid: { any?: boolean; assertion?: bo
     found.push('この問題では型アサーション（`as 型`）を使えません。');
   }
   return found;
+}
+
+/** 問題ごとに決めた「使ってほしくない書き方」（reject）を見つける */
+export function findRejected(code: string, reject: Exercise['reject']): string[] {
+  if (!reject) return [];
+  const src = stripCommentsAndStrings(code);
+  return reject.filter((r) => r.pattern.test(src)).map((r) => r.message);
 }
 
 export function stripCommentsAndStrings(code: string): string {

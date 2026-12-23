@@ -6,6 +6,7 @@
 import 'monaco-editor/esm/vs/editor/edcore.main';
 import 'monaco-editor/esm/vs/language/typescript/monaco.contribution';
 import 'monaco-editor/esm/vs/basic-languages/typescript/typescript.contribution';
+import 'monaco-editor/esm/vs/basic-languages/rust/rust.contribution';
 import * as monaco from 'monaco-editor/esm/vs/editor/editor.api';
 import { loader } from '@monaco-editor/react';
 import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
@@ -27,6 +28,7 @@ export const COMPILER_OPTIONS: monaco.languages.typescript.CompilerOptions = {
   // API から渡すときは tsconfig.json と違い、ファイル名の形で指定する
   lib: ['lib.es2022.d.ts', 'lib.dom.d.ts'],
   strict: true,
+  jsx: ts.JsxEmit.ReactJSX,
   noEmitOnError: false,
   allowNonTsExtensions: true,
   // すべてのファイルをモジュールとして扱う。

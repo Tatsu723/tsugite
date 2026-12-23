@@ -11,7 +11,9 @@ type Props = {
   basePath: string;
   files: Files;
   onChange?: (files: Files) => void;
-  onReady?: (models: NamedModel[]) => void;
+  /** 画面には出さないが、import できるようにしておくファイル */
+  support?: Files;
+  onReady?: (models: NamedModel[], support: NamedModel[]) => void;
   readOnly?: boolean;
 };
 
@@ -35,7 +37,7 @@ monaco.editor.defineTheme('daizen-dark', {
  * Monaco Editor のラッパー。複数ファイルのときはタブで切り替える（「モジュール」の章で使う）。
  * import を解決できるように、表示していないファイルのモデルも常に作っておく。
  */
-export function CodeEditor({ basePath, files, onChange, onReady, readOnly }: Props) {
+export function CodeEditor({ basePath, files, support, onChange, onReady, readOnly }: Props) {
   const theme = useTheme();
   const [models, setModels] = useState<NamedModel[] | null>(null);
   const [active, setActive] = useState(0);
@@ -46,13 +48,16 @@ export function CodeEditor({ basePath, files, onChange, onReady, readOnly }: Pro
   onReadyRef.current = onReady;
   // files はマウント時の内容だけを使う（以降はモデルが正となる）
   const initialFiles = useRef(files);
+  const supportFiles = useRef(support ?? {});
 
   useEffect(() => {
-    const created = Object.entries(initialFiles.current).map(([name, code]) => {
+    const create = ([name, code]: [string, string]): NamedModel => {
       const uri = monaco.Uri.parse(`${basePath}${name}`);
       monaco.editor.getModel(uri)?.dispose();
-      return { name, model: monaco.editor.createModel(code, 'typescript', uri) };
-    });
+      return { name, model: monaco.editor.createModel(code, languageOf(name), uri) };
+    };
+    const hidden = Object.entries(supportFiles.current).map(create);
+    const created = Object.entries(initialFiles.current).map(create);
     const snapshot = () => Object.fromEntries(created.map((m) => [m.name, m.model.getValue()]));
     const subs = created.map(({ model }) =>
       model.onDidChangeContent(() => {
@@ -61,10 +66,10 @@ export function CodeEditor({ basePath, files, onChange, onReady, readOnly }: Pro
       }),
     );
     setModels(created);
-    onReadyRef.current?.(created);
+    onReadyRef.current?.(created, hidden);
     return () => {
       subs.forEach((s) => s.dispose());
-      created.forEach((m) => m.model.dispose());
+      [...created, ...hidden].forEach((m) => m.model.dispose());
       setModels(null);
     };
   }, [basePath]);
@@ -95,7 +100,7 @@ export function CodeEditor({ basePath, files, onChange, onReady, readOnly }: Pro
           <Editor
             height="100%"
             path={current.model.uri.toString()}
-            language="typescript"
+            language={languageOf(current.name)}
             theme={theme === 'dark' ? 'daizen-dark' : 'daizen-light'}
             keepCurrentModel
             options={{
@@ -120,6 +125,12 @@ export function CodeEditor({ basePath, files, onChange, onReady, readOnly }: Pro
       </div>
     </div>
   );
+}
+
+function languageOf(name: string) {
+  if (name.endsWith('.rs')) return 'rust';
+  if (name.endsWith('.json')) return 'plaintext';
+  return 'typescript';
 }
 
 /** すべてのモデルを指定の内容に戻す */

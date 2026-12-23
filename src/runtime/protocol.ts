@@ -1,4 +1,4 @@
-import type { TestCase } from '../content/types';
+import type { LibId, TestCase } from '../content/types';
 import type { LogLine } from './sandbox';
 
 /** 実行に必要なもの：変換済みの JavaScript とテストケース */
@@ -7,10 +7,12 @@ export type RunRequest = {
   js: Record<string, string>;
   entry: string;
   tests?: TestCase[];
+  libs?: LibId[];
 };
 
 export type TestResult = {
   expr: string;
+  label?: string;
   ok: boolean;
   actual: string;
   expected: string;
@@ -25,6 +27,8 @@ export type RunResult = {
 };
 
 export type WorkerMessage =
+  /** ライブラリの読み込みが終わり、学習者のコードを動かし始める */
+  | { type: 'start' }
   | { type: 'log'; line: LogLine }
   | { type: 'error'; message: string }
   | { type: 'done'; tests: TestResult[] };
@@ -40,3 +44,9 @@ export function testsAppendix(tests: TestCase[] | undefined, style: 'esm' | 'cjs
     ? `\n;export const __tests__ = ${body};\nexport const __expected__ = ${exp};\n`
     : `\n;exports.__tests__ = ${body};\nexports.__expected__ = ${exp};\n`;
 }
+
+/** テスト用のコードを入れるファイルの名前 */
+export const HARNESS_FILE = '__harness__.js';
+
+/** JSON のファイルを、読み込める JavaScript にする（形がおかしいときは実行時エラーになる） */
+export const jsonModule = (text: string) => `export default JSON.parse(${JSON.stringify(text)});`;

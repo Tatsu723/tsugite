@@ -32,13 +32,14 @@ import figPreview from '../figures/x33-preview.png';
 
 <Hint title="この演習の進め方">
 準備のための決まった書き方（設定ファイルなど）は、そのまま書き写して構いません。
-一方で、アプリの中心になる部分には、ところどころ「**自分で考えよう**」の枠があり、コードが空欄（`TODO`）になっています。
+一方で、アプリの中心になる部分には、ところどころ「**自分で書こう**」の問題があり、コードが空欄（`TODO`）になっています。
 
-1. まずは、これまでの章を見返しながら自分で書いて、動かしてみる
-2. 詰まったら「ヒントを見る」を開く
-3. 動いたら（または、どうしてもわからなければ）「解答例を見る」で自分のコードと比べる
+1. まずは、これまでの章を見返しながら、このページのエディタで自分で書いて「提出」する。実際にコードを動かして採点します
+2. 詰まったら「ヒント」を開く
+3. 正解したら（または、どうしてもわからなければ）「解答例」で自分のコードと比べる
+4. 書いたコードを、手元のプロジェクトの同じファイルに写して動かす
 
-自分の書き方が解答例と違っていても、チェックリストを満たしていれば正解です。
+自分の書き方が解答例と違っていても、同じように動けば正解になります。
 </Hint>
 
 ## ステップ1：プロジェクトを用意する
@@ -135,33 +136,10 @@ export type AppType = typeof app;
 export default app;
 ```
 
-<Think>
-`DELETE /api/memos/:id` で、指定した `id` のメモを削除する API を作りましょう。満たしてほしい条件は次のとおりです。
-
-- URL の `:id` の部分を、**数として** Zod でチェックする（`/api/memos/abc` のような URL は受け付けない）
-- `memos` を直接書き換えず、指定した `id` **以外**のメモだけを残した新しい配列にする
-- 削除できたら `{ ok: true }` を返す
-- `.post(...)` のうしろの `;` を消して、メソッドチェーンでつなげる（`AppType` に削除の API の型も入るように）
-</Think>
-
-<Answer title="ヒントを見る">
-- URL の一部をチェックするには、`zValidator("json", ...)` の代わりに `zValidator("param", ...)` を使います
-- URL の一部は、いつも**文字列**で届きます。`z.coerce.number()` は、文字列を数に変換してからチェックします
-- 「指定した `id` 以外を残す」は、TypeScript編の「配列メソッドとコールバック」の章の `filter` です
-</Answer>
-
-<Answer>
-```tsx
-  .delete("/api/memos/:id", zValidator("param", z.object({ id: z.coerce.number() })), (c) => {
-    const { id } = c.req.valid("param");
-    memos = memos.filter((m) => m.id !== id);
-    return c.json({ ok: true });
-  });
-```
-
+<Exercise id="x33-api-delete">
 `.post(...)` の最後の `;` を消して、この `.delete(...)` をつなげます。
 存在しない `id` を指定したときは、何も消さずに `{ ok: true }` を返します。「見つからなければ `404` を返す」ようにするのも、よい改良です（`c.json({ error: "not found" }, 404)`）。
-</Answer>
+</Exercise>
 
 ルートを `.get(...).post(...).delete(...)` とつなげて書き、その型を `AppType` として export しているのがポイントです（「フロントとバックをつなぐ」の章の Hono RPC）。
 
@@ -289,43 +267,14 @@ export default function App() {
 }
 ```
 
-<Think>
-`TODO` の2か所を埋めましょう。
+<Exercise id="x33-app-delete">
+API が失敗したときに画面からだけ消してしまうと、再読み込みしたときにメモが戻ってきて、利用者が混乱します。`res.ok` を確かめてから画面を更新するのが安全です。
+</Exercise>
 
-1. **`handleDelete`**：ステップ2で作った削除の API を `client` から呼び、成功したら、画面の一覧（`memos`）からもそのメモを取り除く
-2. **投稿ボタン**：入力欄が空のとき、または**空白だけ**のときは押せないようにする
-
-書けたら、ステップ5の前に次のことを確かめます。
+正解したら、手元の `src/App.tsx` にも写して、次のことを確かめましょう。
 
 - 削除ボタンを押すと一覧から消え、ページを再読み込みしても戻ってこない（API でも消えている）
 - 空白だけを入力しても、投稿ボタンが押せない
-</Think>
-
-<Answer title="ヒントを見る">
-- API の呼び方は、`$get` や `$post` と同じ形です。URL に `:id` がある API は、`client.api.memos[":id"]` のように書き、引数の `param` で値を渡します。URL の一部なので、値は**文字列**にします
-- `client.api.memos[":id"].$` まで打つと、エディタが使えるメソッドの候補を出してくれます。これが Hono RPC で型を共有しているうれしさです
-- 一覧から取り除くのは、API と同じく `filter` です
-- 空白だけかどうかは、文字列の `trim()`（前後の空白を取り除く）を使うと調べられます
-</Answer>
-
-<Answer>
-```tsx
-  async function handleDelete(id: number) {
-    const res = await client.api.memos[":id"].$delete({ param: { id: String(id) } });
-    if (!res.ok) {
-      setError("削除できませんでした");
-      return;
-    }
-    setMemos(memos.filter((m) => m.id !== id));
-  }
-```
-
-```tsx
-        <button type="submit" disabled={text.trim() === ""}>投稿</button>
-```
-
-API が失敗したときに画面からだけ消してしまうと、再読み込みしたときにメモが戻ってきて、利用者が混乱します。`res.ok` を確かめてから画面を更新するのが安全です。
-</Answer>
 
 <Think title="考えてみよう：なぜ push ではいけないのか">
 `handleSubmit` では `setMemos([memo, ...memos])` と、新しい配列を作っています。

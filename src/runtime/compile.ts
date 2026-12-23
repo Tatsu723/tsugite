@@ -1,5 +1,6 @@
 import { monaco } from './monaco';
 import type { Diagnostic } from './grade';
+import { jsonModule } from './protocol';
 
 type TsDiagnostic = monaco.languages.typescript.Diagnostic;
 type MessageChain = monaco.languages.typescript.DiagnosticMessageChain;
@@ -30,10 +31,16 @@ export type Analysis = { js: Record<string, string>; diagnostics: Diagnostic[] }
  * 型エラーがあっても変換結果は得られる（TypeScript Playground と同じふるまい）。
  */
 export async function analyze(models: { name: string; model: monaco.editor.ITextModel }[]): Promise<Analysis> {
-  const client = await getClient(models.map((m) => m.model.uri));
+  const tsModels = models.filter((m) => /\.tsx?$/.test(m.name));
   const js: Record<string, string> = {};
   const diagnostics: Diagnostic[] = [];
   for (const { name, model } of models) {
+    if (name.endsWith('.json')) js[name] = jsonModule(model.getValue());
+  }
+  // TypeScript のファイルを1つも開いていないと、型チェックのワーカーは使えない
+  if (tsModels.length === 0) return { js, diagnostics };
+  const client = await getClient(tsModels.map((m) => m.model.uri));
+  for (const { name, model } of tsModels) {
     const uri = model.uri.toString();
     const [syntactic, semantic, emitted] = await Promise.all([
       client.getSyntacticDiagnostics(uri),

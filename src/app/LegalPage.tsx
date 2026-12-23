@@ -139,6 +139,9 @@ export function PrivacyPage() {
       <ul>
         <li>情報は、本サービスを動かしている Cloudflare, Inc. のサービス（Cloudflare Workers・D1）に保存します。</li>
         <li>法令にもとづく場合を除き、本人の同意なく第三者に提供することはありません。</li>
+        <li>
+          Rust の演習で「提出」を押したときは、採点のために、その問題に書いたコードを Rust の公式サイト「Rust Playground」（play.rust-lang.org）に利用者のブラウザから直接送ります。アカウントの情報や学習の進捗は送りません。
+        </li>
         <li>Google のログインでは、Google LLC が定めるプライバシーポリシーが適用されます。</li>
       </ul>
 

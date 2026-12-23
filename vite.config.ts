@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import mdx from '@mdx-js/rollup';
 import remarkGfm from 'remark-gfm';
+import { libTypesPlugin } from './scripts/lib-types';
 import { searchIndexPlugin } from './scripts/search-index';
 import { seoPlugin } from './scripts/seo';
 
@@ -12,6 +13,8 @@ export default defineConfig({
     react({ include: /\.(mdx|js|jsx|ts|tsx)$/ }),
     // サイト内検索の索引（virtual:search-index）
     searchIndexPlugin(),
+    // 演習で使うライブラリの型定義（virtual:lib-types/*）
+    libTypesPlugin(),
     // 検索エンジン向けの章ごとの HTML と sitemap.xml（ビルド時だけ）
     seoPlugin(),
   ],

@@ -14,11 +14,11 @@ export async function runTests(tests: TestCase[], actual: Thunk[], expected: Thu
     try {
       const value = await actual[i]?.();
       const shown = inspect(value);
-      results.push({ expr: t.expr, ok: t.throws === undefined && shown === exp, actual: shown, expected: exp });
+      results.push({ expr: t.expr, label: t.label, ok: t.throws === undefined && shown === exp, actual: shown, expected: exp });
     } catch (err) {
       const msg = describeError(err);
       const ok = t.throws !== undefined && msg.includes(t.throws);
-      results.push({ expr: t.expr, ok, actual: `例外: ${msg}`, expected: exp });
+      results.push({ expr: t.expr, label: t.label, ok, actual: `例外: ${msg}`, expected: exp });
     }
   }
   return results;
