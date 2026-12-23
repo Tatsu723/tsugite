@@ -98,7 +98,7 @@ function HubNav({ resumePath, percent }: { resumePath: string; percent: number }
             }
           >
             <span className="hub-node-title">{breakAfterNo(part.title)}</span>
-            <span className="hub-node-sub">{ready ? `${part.chapters.length}章` : '準備中'}</span>
+            {!ready && <span className="hub-node-sub">準備中</span>}
           </Link>
         );
       })}
