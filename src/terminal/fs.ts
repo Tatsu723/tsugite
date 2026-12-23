@@ -4,7 +4,8 @@ import type { Files } from '../content/types';
 export const HOME = '/Users/sato';
 export const PROJECTS = `${HOME}/projects`;
 
-export type FsSnapshot = { files: [string, string][]; dirs: string[] };
+/** execs は、実行してよいファイル（chmod +x したもの） */
+export type FsSnapshot = { files: [string, string][]; dirs: string[]; execs?: string[] };
 
 /** 「.」「..」をたどって、/ から始まるパスにそろえる */
 export function normalizePath(path: string): string {
@@ -22,6 +23,7 @@ export const basename = (p: string) => p.split('/').pop() ?? '';
 export class VirtualFs {
   files = new Map<string, string>();
   dirs = new Set<string>(['/', '/Users', HOME, PROJECTS]);
+  execs = new Set<string>();
 
   static from(s: FsSnapshot): VirtualFs {
     const fs = new VirtualFs();
@@ -43,15 +45,18 @@ export class VirtualFs {
   }
 
   snapshot(): FsSnapshot {
-    return { files: [...this.files], dirs: [...this.dirs] };
+    return { files: [...this.files], dirs: [...this.dirs], execs: [...this.execs] };
   }
   load(s: FsSnapshot) {
     this.files = new Map(s.files);
     this.dirs = new Set(s.dirs);
+    this.execs = new Set(s.execs);
   }
   isFile = (p: string) => this.files.has(p);
   isDir = (p: string) => this.dirs.has(p);
   exists = (p: string) => this.isFile(p) || this.isDir(p);
+  /** ファイルとして書き込める場所か */
+  canWrite = (p: string) => !this.isDir(p) && this.isDir(dirname(p));
   read = (p: string) => this.files.get(p);
 
   mkdirp(p: string) {
@@ -68,6 +73,7 @@ export class VirtualFs {
   remove(p: string) {
     for (const f of this.under(p)) {
       this.files.delete(f);
+      this.execs.delete(f);
       this.dirs.delete(f);
     }
   }
@@ -76,7 +82,11 @@ export class VirtualFs {
       const dest = to + p.slice(from.length);
       const text = this.files.get(p);
       if (text === undefined) this.dirs.add(dest);
-      else this.files.set(dest, text);
+      else {
+        this.files.set(dest, text);
+        if (this.execs.has(p)) this.execs.add(dest);
+        else this.execs.delete(dest);
+      }
     }
   }
   under(p: string): string[] {

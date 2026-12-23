@@ -4,6 +4,7 @@ import type { Shell } from './shell';
 
 /** 打ったコマンドではなく、結果の状態を調べて採点する */
 export async function gradeTerminal(ex: Exercise, shell: Shell): Promise<Verdict> {
+  await shell.ready;
   const checks: Check[] = [];
   for (const { label, detail, test } of ex.terminal?.checks ?? []) {
     let ok = false;

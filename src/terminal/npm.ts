@@ -2,7 +2,7 @@
 import { basename, dirname, normalizePath } from './fs';
 import type { Context } from './shell';
 
-const PACKAGES: Record<string, string> = { typescript: '5.9.3', '@types/node': '24.10.1' };
+const PACKAGES: Record<string, string> = { typescript: '5.9.3', zod: '4.1.13', '@types/node': '24.10.1' };
 
 type PackageJson = {
   name?: string;
@@ -91,7 +91,7 @@ function install(c: Context, args: string[]): number {
   const names = args.filter((a) => !a.startsWith('-')).map((a) => a.replace(/(?<=.)@[^@/]*$/, ''));
   const missing = names.find((n) => !Object.hasOwn(PACKAGES, n));
   if (missing) {
-    c.err(`npm: この練習用ターミナルはインターネットにつながっていないので、${missing} は入れられません（使えるのは typescript だけです）\n`);
+    c.err(`npm: この練習用ターミナルはインターネットにつながっていないので、${missing} は入れられません（使えるのは typescript と zod です）\n`);
     return 1;
   }
   const dir = findUp(c, 'package.json') ?? c.shell.cwd;

@@ -1,7 +1,10 @@
 /** 練習用ターミナルで使えるコマンド。メッセージは macOS の zsh での表示に近づけている */
 import { HOME, basename, dirname, normalizePath, type FsSnapshot, type VirtualFs } from './fs';
+import { curl } from './curl';
+import { git } from './git';
 import { npm, npx, tsc } from './npm';
 import type { Context } from './shell';
+import { sqlite3 } from './sqlite';
 
 type CommandFn = (c: Context) => number | Promise<number>;
 
@@ -9,8 +12,8 @@ const NODE_VERSION = 'v24.11.0';
 
 /** 教材に出てくるが、この練習用ターミナルでは動かせないコマンド */
 export const NOT_SUPPORTED = [
-  'git', 'curl', 'ps', 'kill', 'top', 'which', 'tty', 'chmod', 'sudo', 'ssh', 'open', 'man', 'export', 'source',
-  'wrangler', 'cargo', 'rustc', 'rustup', 'gcc', 'objdump', 'nm', 'ldd', 'sqlite3', 'nslookup', 'xxd', 'brew', 'python3', 'agy', 'gh',
+  'ps', 'kill', 'top', 'tty', 'sudo', 'ssh', 'open', 'man', 'source',
+  'wrangler', 'cargo', 'rustc', 'rustup', 'gcc', 'objdump', 'nm', 'ldd', 'nslookup', 'xxd', 'brew', 'python3', 'agy', 'gh',
 ];
 
 /** -la のような1文字のオプションと、それ以外の引数に分ける。知らないオプションがあれば null */
@@ -65,7 +68,8 @@ function ls(c: Context): number {
       for (const n of names) {
         const p = normalizePath(`${dir}/${n}`);
         const size = new TextEncoder().encode(fs.read(p) ?? '').length;
-        c.out(`${fs.isDir(p) ? 'drwxr-xr-x' : '-rw-r--r--'}  sato  staff  ${String(size).padStart(5)}  ${n}\n`);
+        const mode = fs.isDir(p) ? 'drwxr-xr-x' : fs.execs.has(p) ? '-rwxr-xr-x' : '-rw-r--r--';
+        c.out(`${mode}  1 sato  staff  ${String(size).padStart(5)}  ${n}\n`);
       }
     } else if (names.length) c.out(c.tty && !opt.flags.has('1') ? `${names.join('  ')}\n` : names.map((n) => `${n}\n`).join(''));
   };
@@ -349,7 +353,7 @@ async function node(c: Context): Promise<number> {
   }
   const { fs, cwd } = c.shell;
   const before = fs.snapshot();
-  const r = await c.shell.tools.runNode({ fs: before, cwd, entry, args, signal: c.signal, out: c.out, err: c.err });
+  const r = await c.shell.tools.runNode({ fs: before, cwd, entry, args, env: c.shell.env, stdin: c.stdin, readLine: c.shell.events.readLine, signal: c.signal, out: c.out, err: c.err });
   mergeResult(fs, before, r.fs);
   return r.exitCode;
 }
@@ -363,12 +367,75 @@ function mergeResult(fs: VirtualFs, before: FsSnapshot, after: FsSnapshot) {
   after.dirs.forEach((d) => fs.dirs.add(d));
 }
 
+/** コマンドの本体が置かれている場所。シェルに組み込みのものは載せない */
+function which(c: Context): number {
+  let code = 0;
+  for (const n of c.args) {
+    const local = ['node', 'npm', 'npx', 'code'];
+    if (['cd', 'echo', 'pwd', 'exit', 'export', 'true', 'false', 'which'].includes(n)) c.out(`${n}: shell built-in command\n`);
+    else if (local.includes(n)) c.out(`/usr/local/bin/${n}\n`);
+    else if (Object.hasOwn(COMMANDS, n) && !['tsc', 'help'].includes(n)) c.out(`${['ls', 'cat', 'mkdir', 'rm', 'rmdir', 'cp', 'mv', 'chmod', 'bash', 'sh'].includes(n) ? '/bin' : '/usr/bin'}/${n}\n`);
+    else {
+      c.out(`${n} not found\n`);
+      code = 1;
+    }
+  }
+  return code;
+}
+
+function chmod(c: Context): number {
+  const [mode, ...paths] = c.args;
+  if (!mode || !paths.length) return usage(c, 'chmod +x ファイル名');
+  const symbolic = /^[ugoa]*([+-])x$/.exec(mode);
+  const on = symbolic ? symbolic[1] === '+' : mode === '755' ? true : mode === '644' ? false : null;
+  if (on === null) {
+    c.err(`chmod: この練習用ターミナルで使えるのは +x・-x・755・644 です: ${mode}\n`);
+    return 1;
+  }
+  let code = 0;
+  for (const t of paths) {
+    const p = c.shell.resolve(t);
+    if (!c.shell.fs.exists(p)) {
+      c.err(`chmod: ${t}: No such file or directory\n`);
+      code = 1;
+    } else if (c.shell.fs.isFile(p)) c.shell.fs.execs[on ? 'add' : 'delete'](p);
+  }
+  return code;
+}
+
+function exportEnv(c: Context): number {
+  for (const a of c.args) {
+    const cut = a.indexOf('=');
+    if (cut > 0) c.shell.env = { ...c.shell.env, [a.slice(0, cut)]: a.slice(cut + 1) };
+  }
+  if (!c.args.length) return env(c);
+  return 0;
+}
+function env(c: Context): number {
+  c.out(Object.entries(c.shell.env).map(([k, v]) => `${k}=${v}\n`).join(''));
+  return 0;
+}
+
+/** bash deploy.sh のように、スクリプトを渡して動かす（実行の権限はいらない） */
+function bash(c: Context): number | Promise<number> {
+  if (!c.args[0]) return usage(c, 'bash ファイル名');
+  const text = c.shell.fs.read(c.shell.resolve(c.args[0]));
+  if (text === undefined) {
+    c.err(`bash: ${c.args[0]}: No such file or directory\n`);
+    return 127;
+  }
+  return c.shell.runScript(text, c);
+}
+
 const HELP = `この練習用ターミナルで使えるコマンド：
   場所と一覧    pwd  ls  cd
   作る・消す    mkdir  touch  cp  mv  rm  rmdir
   中身を見る    cat  head  tail  grep  wc  sort  uniq  echo
   書き換える    code ファイル名（下にエディタが開きます）
   Node.js      node  npm  npx tsc
+  Git          git（使えるものは git help で見られます）
+  データと通信  sqlite3  curl（このターミナルの中のサーバーだけ）
+  権限と環境    chmod +x  ./スクリプト  bash  env  export  which
   そのほか      clear  help
 ファイルはブラウザの中だけにあるので、消してもパソコンのファイルには影響しません。
 `;
@@ -380,7 +447,9 @@ function usage(c: Context, text: string): number {
 
 export const COMMANDS: Record<string, CommandFn> = {
   pwd: (c) => (c.out(`${c.shell.cwd}\n`), 0),
-  ls, cd, mkdir, touch, rm, rmdir, cat, echo, grep, wc, sort, uniq, code, node, npm, npx, tsc,
+  ls, cd, mkdir, touch, rm, rmdir, cat, echo, grep, wc, sort, uniq, code, node, npm, npx, tsc, git, curl, sqlite3, which, chmod, env, bash,
+  sh: bash,
+  export: exportEnv,
   cp: transfer('cp'),
   mv: transfer('mv'),
   head: slice('head'),

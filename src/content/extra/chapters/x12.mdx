@@ -83,6 +83,12 @@ DELETE FROM users WHERE id = 1;
   explain="SELECT 取り出す列 FROM テーブル WHERE 条件; の順に書きます。"
 />
 
+次のターミナルで `sqlite3 shop.db` を実行して、上の SQL を試してみましょう。最初に `.mode box` と打つと、結果が表の形で見やすくなります。`.quit` で終了します。
+
+<Terminal files={{}} />
+
+<Exercise id="x12-crud" />
+
 ## テーブル設計とリレーション
 
 ブログアプリで、記事と、記事を書いた人を保存することを考えます。
@@ -159,3 +165,5 @@ CREATE INDEX idx_posts_user_id ON posts(user_id);
   answer={0}
   explain="同じ情報は1か所にまとめ、外部キーで参照するのが正規化の考え方です。"
 />
+
+<Exercise id="x12-join" />

@@ -69,6 +69,8 @@ export type Exercise = {
   terminal?: {
     /** はじめにいるフォルダ（~/projects からの相対パス） */
     cwd?: string;
+    /** はじめの状態を作るコマンド（~/projects で実行する。Git の履歴など） */
+    setup?: string;
     /** 打ったコマンドではなく、結果を調べる。渡されるのは複製なので、コマンドを試しても学習者の状態は変わらない */
     checks: { label: string; detail?: string; test: (shell: Shell) => boolean | Promise<boolean> }[];
     /** 検証スクリプトで実行する、正解になるコマンド */

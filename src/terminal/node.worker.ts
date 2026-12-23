@@ -3,15 +3,33 @@
 import { createNode, replaceImportMeta } from '../runtime/libs/node';
 import { createSandbox, describeError } from '../runtime/sandbox';
 import { basename, dirname, normalizePath } from './fs';
-import { IMPORT_PATTERN, type NodeWorkerMessage, type NodeWorkerRequest } from './protocol';
+import { IMPORT_PATTERN, type NodeWorkerInput, type NodeWorkerMessage, type NodeWorkerRequest } from './protocol';
 
 const post = (m: NodeWorkerMessage) => self.postMessage(m);
 
 self.onmessage = async (e: MessageEvent<NodeWorkerRequest>) => {
-  const { fs, js, cwd, entry, args } = e.data;
+  const { fs, js, cwd, entry, args, env, stdin, keyboard } = e.data;
   const files = new Map(fs.files);
   const dirs = new Set(fs.dirs);
-  const { modules, process } = createNode(async () => {}, { cwd, files, dirs, write: (fd, text) => post({ type: 'out', fd, text }) });
+  // キーボードからの入力は、必要になるたびに画面側へ頼む
+  const waiting: ((line: string | null) => void)[] = [];
+  self.onmessage = (ev: MessageEvent<NodeWorkerInput>) => waiting.shift()?.(ev.data.line);
+  const readLine = () =>
+    new Promise<string | null>((resolve) => {
+      waiting.push(resolve);
+      post({ type: 'read' });
+    });
+  const { modules, process, reading } = createNode(async () => {}, {
+    cwd,
+    files,
+    dirs,
+    env,
+    stdin,
+    readLine: keyboard ? readLine : undefined,
+    write: (fd, text) => post({ type: 'out', fd, text }),
+  });
+  const libs: Record<string, object> = modules;
+  if (Object.values(js).some((code) => /["']zod["']/.test(code)) && [...files.keys()].some((p) => p.endsWith('/node_modules/zod/package.json'))) libs.zod = await import('zod');
   process.argv = ['/usr/local/bin/node', entry, ...args];
 
   let finished = false;
@@ -32,7 +50,7 @@ self.onmessage = async (e: MessageEvent<NodeWorkerRequest>) => {
   };
 
   const scope = globalThis as Record<string, unknown>;
-  scope.__libs__ = modules;
+  scope.__libs__ = libs;
   scope.process = process;
   const sandbox = createSandbox((l) => process[l.level === 'error' || l.level === 'warn' ? 'stderr' : 'stdout'].write(`${l.text}\n`), crash);
   Object.assign(globalThis, sandbox.globals);
@@ -45,8 +63,10 @@ self.onmessage = async (e: MessageEvent<NodeWorkerRequest>) => {
     crash(ev.error ?? new Error(ev.message));
   });
   try {
-    await import(/* @vite-ignore */ createBuilder(js, modules, origins)(entry));
-    await sandbox.waitIdle();
+    await import(/* @vite-ignore */ createBuilder(js, libs, origins)(entry));
+    // 標準入力を読んでいる間は、終わらずに待つ
+    do await sandbox.waitIdle();
+    while (reading() && !finished);
     finish();
   } catch (err) {
     crash(err);
@@ -96,10 +116,11 @@ function createBuilder(js: Record<string, string>, libs: Record<string, object>,
 }
 
 function libModule(spec: string, lib: object): string {
-  const names = Object.keys(lib).filter((k) => k !== 'default');
+  const names = Object.keys(lib).filter((k) => k !== 'default' && /^[A-Za-z_$][\w$]*$/.test(k));
   return [
     `const m = globalThis.__libs__[${JSON.stringify(spec)}];`,
-    ...names.map((k) => `export const ${k} = m[${JSON.stringify(k)}];`),
+    ...names.map((k, i) => `const _${i} = m[${JSON.stringify(k)}];`),
+    `export { ${names.map((k, i) => `_${i} as ${k}`).join(', ')} };`,
     'export default m.default ?? m;',
   ].join('\n');
 }

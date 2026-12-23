@@ -102,6 +102,10 @@ MDX では本文中の `{` `<` が JSX として解釈されるので、コー�
 
 - 本物の OS ではなく、教材に出てくるコマンドの動きをまねたもの。ファイルはメモリの上だけにある（演習の途中の状態は、コードと同じ場所に保存する）
 - `node` は Web Worker、`npx tsc` は Monaco 内蔵の TypeScript で実際に動かす。`npm install` は通信せず、`typescript` を入れたことにする
+- `git`（`src/terminal/git/`）は自作。オブジェクトの ID は本物と同じになる。GitHub は、ファイル置き場の隠しフォルダ `/.github.com` で代用する
+- `sqlite3` は sql.js（WebAssembly 版の SQLite。初めて使うときに読み込む）。データベースのファイルには SQL を書いておく
+- `curl` は `<Terminal server="todo" />` のように用意したサーバー（本物の Hono）にだけ送れる
+- `setup` にコマンドを書くと、はじめの状態を作れる（Git の履歴など）
 - コマンドを増やすときは `commands.ts` の `COMMANDS` に足す。教材に出てくるが動かせないコマンドは `NOT_SUPPORTED` に入れる
 - `npm run verify` では、`solve` のコマンドを実行する前は不正解、あとは正解になることを、本物の Node.js で確かめる
 

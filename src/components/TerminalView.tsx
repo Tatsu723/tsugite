@@ -16,6 +16,11 @@ export function TerminalView({ shell, onChange }: { shell: Shell; onChange?: () 
   const [running, setRunning] = useState(false);
   const [opened, setOpened] = useState<Opened | null>(null);
   const [prompt, setPrompt] = useState(() => shell.promptPath());
+  const [preparing, setPreparing] = useState(true);
+  /** プログラムがキーボードからの入力を待っているとき、その前に出す文字 */
+  const [asking, setAsking] = useState<string | null>(null);
+  const askingRef = useRef<string | null>(null);
+  const answer = useRef<((line: string | null) => void) | null>(null);
   const history = useRef<string[]>([]);
   const cursor = useRef(0);
   const abort = useRef<AbortController | null>(null);
@@ -48,9 +53,34 @@ export function TerminalView({ shell, onChange }: { shell: Shell; onChange?: () 
   useEffect(() => {
     shell.events = {
       clear,
+      readLine: (label, signal) =>
+        new Promise((resolve) => {
+          const done = (text: string | null) => {
+            signal.removeEventListener('abort', cancel);
+            answer.current = null;
+            setAsking(null);
+            resolve(text);
+          };
+          const cancel = () => done(null);
+          if (signal.aborted) return resolve(null);
+          signal.addEventListener('abort', cancel);
+          flush();
+          answer.current = done;
+          askingRef.current = label;
+          setAsking(label);
+        }),
       openEditor: (path) => setOpened((o) => ({ path, text: shell.fs.read(path) ?? '', version: (o?.version ?? 0) + 1 })),
     };
+    let alive = true;
+    shell.ready
+      .catch((e: unknown) => print('err', `${e instanceof Error ? e.message : String(e)}\n`))
+      .finally(() => {
+        if (!alive) return;
+        setPreparing(false);
+        setPrompt(shell.promptPath());
+      });
     return () => {
+      alive = false;
       shell.events = {};
       window.clearTimeout(timer.current);
       timer.current = undefined;
@@ -64,7 +94,8 @@ export function TerminalView({ shell, onChange }: { shell: Shell; onChange?: () 
   }, [entries, running]);
 
   async function execute(text: string) {
-    print('cmd', text, shell.promptPath());
+    await shell.ready.catch(() => {});
+    print('cmd', text, `${shell.promptPath()} $`);
     if (!text.trim()) return;
     if (history.current.at(-1) !== text) history.current.push(text);
     cursor.current = history.current.length;
@@ -102,6 +133,16 @@ export function TerminalView({ shell, onChange }: { shell: Shell; onChange?: () 
     onChangeRef.current?.();
   }
 
+  /** 動いているプログラムに、打った1行を渡す。null は「入力の終わり」（Ctrl + D） */
+  function reply(text: string | null) {
+    if (text === null) print('out', '^D\n');
+    else if (askingRef.current) print('cmd', text, askingRef.current);
+    else print('out', `${text}\n`);
+    flush();
+    setLine('');
+    answer.current?.(text);
+  }
+
   function recall(step: number) {
     const next = Math.min(Math.max(cursor.current + step, 0), history.current.length);
     cursor.current = next;
@@ -116,12 +157,19 @@ export function TerminalView({ shell, onChange }: { shell: Shell; onChange?: () 
       e.preventDefault();
       if (running) abort.current?.abort();
       else {
-        print('cmd', `${line}^C`, prompt);
+        print('cmd', `${line}^C`, `${prompt} $`);
         flush();
         setLine('');
       }
     } else if (running) {
-      return;
+      if (asking === null) return;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        reply(line);
+      } else if (e.ctrlKey && e.key.toLowerCase() === 'd' && !line) {
+        e.preventDefault();
+        reply(null);
+      }
     } else if (e.ctrlKey && e.key.toLowerCase() === 'l') {
       e.preventDefault();
       clear();
@@ -137,7 +185,7 @@ export function TerminalView({ shell, onChange }: { shell: Shell; onChange?: () 
       e.preventDefault();
       const r = shell.complete(line);
       if (r.line === line && r.candidates.length > 1) {
-        print('cmd', line, prompt);
+        print('cmd', line, `${prompt} $`);
         print('out', `${r.candidates.join('  ')}\n`);
         flush();
       }
@@ -148,13 +196,24 @@ export function TerminalView({ shell, onChange }: { shell: Shell; onChange?: () 
   /** 教材のコマンド例を貼り付けたときに、先頭の $ を取り除く。複数行なら上から順に実行する */
   async function handlePaste(e: ClipboardEvent<HTMLInputElement>) {
     const text = e.clipboardData.getData('text');
+    if (running && asking !== null && text.includes('\n')) {
+      // 複数行の SQL など。動いているプログラムに1行ずつ渡す
+      e.preventDefault();
+      const lines = text.replace(/\r/g, '').replace(/\n$/, '').split('\n').map((l) => l.replace(/^\s*(sqlite|\.\.\.)> /, ''));
+      lines[0] = line + lines[0];
+      for (const l of lines) {
+        for (let i = 0; i < 100 && !answer.current; i++) await new Promise((r) => setTimeout(r, 20));
+        if (!answer.current) return;
+        reply(l);
+      }
+      return;
+    }
     if (running || (!text.includes('\n') && !/^\s*\$ /.test(text))) return;
     e.preventDefault();
-    const lines = text.replace(/\r/g, '').split('\n').map((l) => l.replace(/^\s*\$ /, ''));
-    if (lines.at(-1) === '') lines.pop();
-    if (lines.length === 1) return setLine(line + lines[0]);
+    const commands = splitCommands(text);
+    if (commands.length < 2) return setLine(line + (commands[0] ?? ''));
     setLine('');
-    for (const [i, l] of lines.entries()) if (l.trim()) await execute(i === 0 ? line + l : l);
+    for (const [i, l] of commands.entries()) await execute(i === 0 ? line + l : l);
   }
 
   return (
@@ -171,7 +230,7 @@ export function TerminalView({ shell, onChange }: { shell: Shell; onChange?: () 
             <div key={i} className={`terminal-${e.kind}`}>
               {e.kind === 'cmd' ? (
                 <>
-                  <span className="terminal-prompt">{e.prompt} $</span> {e.text}
+                  <span className="terminal-prompt">{e.prompt}</span> {e.text}
                 </>
               ) : (
                 e.text.replace(/\n$/, '')
@@ -181,21 +240,27 @@ export function TerminalView({ shell, onChange }: { shell: Shell; onChange?: () 
         </div>
         <div className="terminal-input">
           {!running && <span className="terminal-prompt">{prompt} $</span>}
+          {asking && <span className="terminal-prompt">{asking}</span>}
           <input
             ref={input}
             value={line}
-            readOnly={running}
+            readOnly={preparing || (running && asking === null)}
             onChange={(e) => setLine(e.target.value)}
             onKeyDown={handleKey}
             onPaste={handlePaste}
-            aria-label={`コマンド（今いるフォルダ：${prompt}）`}
-            placeholder={entries.length || running ? undefined : 'ここにコマンドを打って Enter'}
+            aria-label={asking === null ? `コマンド（今いるフォルダ：${prompt}）` : 'プログラムへの入力'}
+            placeholder={asking !== null ? (asking ? undefined : 'ここに入力して Enter') : entries.length || running ? undefined : 'ここにコマンドを打って Enter'}
             autoCapitalize="off"
             autoCorrect="off"
             autoComplete="off"
             spellCheck={false}
             enterKeyHint="go"
           />
+          {asking === '' && (
+            <button type="button" className="terminal-stop" onClick={() => reply(null)}>
+              入力を終える（Ctrl + D）
+            </button>
+          )}
           {running && (
             <button type="button" className="terminal-stop" onClick={() => abort.current?.abort()}>
               止める（Ctrl + C）
@@ -224,6 +289,29 @@ export function TerminalView({ shell, onChange }: { shell: Shell; onChange?: () 
       )}
     </div>
   );
+}
+
+/**
+ * 貼り付けた文章をコマンドに分ける。教材の例のように $ から始まる行があれば、それ以外の行は出力とみなして捨てる。
+ * 行の最後の \\ と、閉じていない引用符は、次の行に続ける。
+ */
+function splitCommands(text: string): string[] {
+  const lines = text.replace(/\r/g, '').split('\n');
+  const marked = lines.some((l) => /^\s*\$ /.test(l));
+  const commands: string[] = [];
+  let open = false;
+  for (const l of lines) {
+    const starts = /^\s*\$ /.test(l);
+    if (open && !starts) commands[commands.length - 1] += `\n${l}`;
+    else if (starts || (!marked && l.trim())) commands.push(l.replace(/^\s*\$ /, ''));
+    else continue;
+    open = isOpen(commands.at(-1)!);
+  }
+  return commands.map((c) => c.replace(/\\\n\s*/g, ''));
+}
+function isOpen(command: string): boolean {
+  const bare = command.replace(/\\[^\n]/g, '').replace(/'[^']*'|"[^"]*"/g, '').replace(/(^|\s)#.*/g, '');
+  return /['"]/.test(bare) || /\\$/.test(bare);
 }
 
 function mergeEntries(old: Entry[], added: Entry[]): Entry[] {
