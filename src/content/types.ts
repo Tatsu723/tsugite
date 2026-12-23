@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import type { Shell } from '../terminal/shell';
 
 /** ファイル名 → コード。最初のキーがエントリー（実行を始めるファイル）になる */
 export type Files = Record<string, string>;
@@ -11,8 +12,9 @@ export type Files = Record<string, string>;
  * - fix:      型エラーのあるコードを直す → 型エラー0件かつ出力が正しいか
  * - app:      アプリやコマンドを作る     → 実際に動かして、操作や入力への反応を確かめる
  * - config:   設定ファイル（JSON）を書く → 中身を確かめる
+ * - terminal: コマンドを打つ             → 結果のファイルや、今いるフォルダを確かめる
  */
-export type ExerciseKind = 'output' | 'function' | 'type' | 'fix' | 'app' | 'config';
+export type ExerciseKind = 'output' | 'function' | 'type' | 'fix' | 'app' | 'config' | 'terminal';
 
 /** 演習で使えるライブラリの組。node と tauri は模擬の環境（src/runtime/libs/） */
 export type LibId = 'react' | 'hono' | 'node' | 'tauri';
@@ -60,6 +62,18 @@ export type Exercise = {
    * これがある問題では「実行」ボタンを出さず、「提出」だけにする。
    */
   harness?: string;
+  /**
+   * ターミナルで解く問題。initial は、はじめに置いておくファイル（~/projects からの相対パス。最後が / ならフォルダ）、
+   * solution は解答例として見せるコマンド。
+   */
+  terminal?: {
+    /** はじめにいるフォルダ（~/projects からの相対パス） */
+    cwd?: string;
+    /** 打ったコマンドではなく、結果を調べる。渡されるのは複製なので、コマンドを試しても学習者の状態は変わらない */
+    checks: { label: string; detail?: string; test: (shell: Shell) => boolean | Promise<boolean> }[];
+    /** 検証スクリプトで実行する、正解になるコマンド */
+    solve: string;
+  };
   /** rust のときは harness に main 関数を書き、Rust Playground で実行する（src/runtime/rust.ts） */
   language?: 'rust';
   hints: string[];

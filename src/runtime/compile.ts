@@ -8,8 +8,16 @@ type MessageChain = monaco.languages.typescript.DiagnosticMessageChain;
 const ERROR_CATEGORY = 1;
 
 async function getClient(uris: monaco.Uri[]) {
-  const getWorker = await monaco.languages.typescript.getTypeScriptWorker();
-  return getWorker(...uris);
+  // ページで最初の TypeScript のモデルを作った直後は、Monaco の準備が終わっておらず失敗するので、少し待ってやり直す
+  for (let i = 0; ; i++) {
+    try {
+      const getWorker = await monaco.languages.typescript.getTypeScriptWorker();
+      return await getWorker(...uris);
+    } catch (e) {
+      if (i >= 100) throw e;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  }
 }
 
 function flatten(msg: string | MessageChain, indent = 0): string {

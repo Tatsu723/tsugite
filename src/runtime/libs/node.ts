@@ -24,13 +24,23 @@ function normalize(p: string): string {
   return '/' + out.join('/');
 }
 
-export function createNode(fresh: (name: string) => Promise<unknown>) {
-  const files = new Map<string, string>();
-  const dirs = new Set(['/', '/home', HOME, NODE_DIR]);
+export type NodeOptions = {
+  /** 今いるフォルダ */
+  cwd?: string;
+  files?: Map<string, string>;
+  dirs?: Set<string>;
+  /** 出力を、ためずにそのまま渡す先（練習用ターミナルで使う） */
+  write?: (fd: 1 | 2, text: string) => void;
+};
+
+export function createNode(fresh: (name: string) => Promise<unknown>, options: NodeOptions = {}) {
+  const cwd = options.cwd ?? HOME;
+  const files = options.files ?? new Map<string, string>();
+  const dirs = options.dirs ?? new Set(['/', '/home', HOME, NODE_DIR]);
 
   const abs = (p: PathLike) => {
     const s = p instanceof URL ? decodeURIComponent(p.pathname) : String(p);
-    return normalize(s.startsWith('/') ? s : `${HOME}/${s}`);
+    return normalize(s.startsWith('/') ? s : `${cwd}/${s}`);
   };
   const fail = (code: string, text: string, call: string, p: string) =>
     Object.assign(new Error(`${code}: ${text}, ${call} '${p}'`), { code, syscall: call, path: p });
@@ -97,7 +107,7 @@ export function createNode(fresh: (name: string) => Promise<unknown>) {
       const joined = parts.join('/');
       return joined.startsWith('/') ? normalize(joined) : normalize(joined).slice(1) || '.';
     },
-    resolve: (...parts: string[]) => normalize(parts.reduce((a, b) => (b.startsWith('/') ? b : `${a}/${b}`), HOME)),
+    resolve: (...parts: string[]) => normalize(parts.reduce((a, b) => (b.startsWith('/') ? b : `${a}/${b}`), cwd)),
     dirname,
     basename,
     extname: (p: string) => /\.[^./]*$/.exec(p)?.[0] ?? '',
@@ -112,11 +122,11 @@ export function createNode(fresh: (name: string) => Promise<unknown>) {
       if (code !== undefined && code !== null) process.exitCode = code;
       throw new ProcessExit('process.exit');
     },
-    cwd: () => HOME,
+    cwd: () => cwd,
     env: {} as Record<string, string | undefined>,
     platform: 'linux',
-    stdout: { write: (t: string) => ((stdout += t), true) },
-    stderr: { write: (t: string) => ((stderr += t), true) },
+    stdout: { write: (t: string) => (options.write ? options.write(1, t) : (stdout += t), true) },
+    stderr: { write: (t: string) => (options.write ? options.write(2, t) : (stderr += t), true) },
   };
 
   const wait = globalThis.setTimeout.bind(globalThis);
@@ -164,9 +174,9 @@ export function createNode(fresh: (name: string) => Promise<unknown>) {
 }
 
 /** import.meta.dirname などを、模擬のフォルダの場所に置きかえる */
-export function replaceImportMeta(js: string, name: string): string {
+export function replaceImportMeta(js: string, name: string, dir = NODE_DIR): string {
   return js
-    .replace(/\bimport\.meta\.dirname\b/g, JSON.stringify(NODE_DIR))
-    .replace(/\bimport\.meta\.filename\b/g, JSON.stringify(`${NODE_DIR}/${name}`))
-    .replace(/\bimport\.meta\.url\b/g, JSON.stringify(`file://${NODE_DIR}/${name}`));
+    .replace(/\bimport\.meta\.dirname\b/g, JSON.stringify(dir))
+    .replace(/\bimport\.meta\.filename\b/g, JSON.stringify(`${dir}/${name}`))
+    .replace(/\bimport\.meta\.url\b/g, JSON.stringify(`file://${dir}/${name}`));
 }

@@ -129,8 +129,7 @@ export function CodeEditor({ basePath, files, support, onChange, onReady, readOn
 
 function languageOf(name: string) {
   if (name.endsWith('.rs')) return 'rust';
-  if (name.endsWith('.json')) return 'plaintext';
-  return 'typescript';
+  return /\.(tsx?|jsx?|mjs)$/.test(name) ? 'typescript' : 'plaintext';
 }
 
 /** すべてのモデルを指定の内容に戻す */
