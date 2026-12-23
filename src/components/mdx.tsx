@@ -1,11 +1,10 @@
 import { isValidElement, useEffect, useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from 'react';
 import type { MDXComponents } from 'mdx/types';
 import { CopyButton, copyableShell } from './CopyButton';
-import type { Files } from '../content/types';
 import { ExerciseCard } from './ExerciseCard';
 import { Playground } from './Playground';
 import { extraExercises } from '../content/extra/exercises';
-import { createShell } from '../terminal/createShell';
+import { createShell, type ShellOptions } from '../terminal/createShell';
 import { TerminalView } from './TerminalView';
 
 /* ---------- コールアウト：本筋から外れる補足やよりよい書き方を枠で囲む ---------- */
@@ -73,10 +72,9 @@ export function Exercise({ id, children }: { id: string; children?: ReactNode })
 
 /* ---------- 自由に試せる練習用ターミナル ---------- */
 
-/** files は、はじめに置いておくファイル（~/projects からの相対パス。最後が / ならフォルダ） */
-export function Terminal({ files, cwd }: { files: Files; cwd?: string }) {
+export function Terminal(options: ShellOptions) {
   const [round, setRound] = useState(0);
-  const [shell, setShell] = useState(() => createShell(files, cwd));
+  const [shell, setShell] = useState(() => createShell(options));
   return (
     <div className="terminal-play">
       <TerminalView key={round} shell={shell} />
@@ -84,7 +82,7 @@ export function Terminal({ files, cwd }: { files: Files; cwd?: string }) {
         <button
           className="btn ghost"
           onClick={() => {
-            setShell(createShell(files, cwd));
+            setShell(createShell(options));
             setRound((r) => r + 1);
           }}
         >

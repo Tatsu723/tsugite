@@ -24,6 +24,8 @@ declare module "node:fs/promises" {
   export function appendFile(path: string | URL, data: string | Uint8Array, options?: __WriteOpt): Promise<void>;
   export function access(path: string | URL, mode?: number): Promise<void>;
   export function stat(path: string | URL): Promise<__Stats>;
+  export function readdir(path: string | URL, options: { withFileTypes: true }): Promise<{ name: string; parentPath: string; isFile(): boolean; isDirectory(): boolean }[]>;
+  export function readdir(path: string | URL): Promise<string[]>;
   export function rename(from: string | URL, to: string | URL): Promise<void>;
   export function unlink(path: string | URL): Promise<void>;
   export function rm(path: string | URL, options?: { force?: boolean; recursive?: boolean }): Promise<void>;
@@ -35,6 +37,7 @@ declare module "node:fs" {
   export function writeFileSync(path: string | URL, data: string | Uint8Array, options?: __WriteOpt): void;
   export function appendFileSync(path: string | URL, data: string | Uint8Array, options?: __WriteOpt): void;
   export function existsSync(path: string | URL): boolean;
+  export function createReadStream(path: string | URL, options?: __Enc): __Readable;
   export * as promises from "node:fs/promises";
 }
 declare module "node:path" {
@@ -46,6 +49,31 @@ declare module "node:path" {
   const path: { join: typeof join; resolve: typeof resolve; dirname: typeof dirname; basename: typeof basename; extname: typeof extname };
   export default path;
 }
+interface __Readable extends AsyncIterable<string> {
+  isTTY: boolean;
+  setEncoding(encoding: "utf8" | "utf-8"): this;
+  on(event: "data", listener: (chunk: string) => void): this;
+  on(event: "end" | "close", listener: () => void): this;
+  on(event: "error", listener: (error: Error) => void): this;
+}
+interface __Interface extends AsyncIterable<string> {
+  on(event: "line", listener: (line: string) => void): this;
+  on(event: "close", listener: () => void): this;
+  close(): void;
+}
+declare module "node:readline" {
+  export function createInterface(options: { input: __Readable; output?: unknown }): __Interface & { question(query: string, callback: (answer: string) => void): void };
+}
+declare module "node:readline/promises" {
+  export function createInterface(options: { input: __Readable; output?: unknown }): __Interface & { question(query: string): Promise<string> };
+}
+declare module "node:stream/consumers" {
+  export function text(stream: AsyncIterable<unknown>): Promise<string>;
+  export function json(stream: AsyncIterable<unknown>): Promise<unknown>;
+}
+declare namespace NodeJS {
+  interface ErrnoException extends Error { code?: string; syscall?: string; path?: string }
+}
 declare module "node:url" {
   export function fileURLToPath(url: string | URL): string;
 }
@@ -56,6 +84,7 @@ interface __Process {
   cwd(): string;
   env: Record<string, string | undefined>;
   platform: string;
+  stdin: __Readable;
   stdout: { write(text: string): boolean };
   stderr: { write(text: string): boolean };
 }

@@ -41,7 +41,7 @@ export function ExerciseCard({ exercise: ex, index, children }: Props) {
   // ターミナルの問題では、ファイルの状態をコードの代わりに保存する。round は「初期状態に戻す」たびに増やす
   const [round, setRound] = useState(0);
   const shell = useMemo(
-    () => (ex.terminal ? createShell(initial, ex.terminal.cwd, round === 0 ? saved : null) : null),
+    () => (ex.terminal ? createShell({ files: initial, ...ex.terminal }, round === 0 ? saved : null) : null),
     [ex.terminal, initial, saved, round],
   );
   const saveTimer = useRef<number>(undefined);

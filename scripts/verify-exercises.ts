@@ -8,12 +8,14 @@
  * ブラウザでは Monaco 内蔵の TypeScript で型チェックし、Web Worker で ES Modules として実行する。
  * ここでは typescript パッケージで型チェックし、CommonJS に変換して同じプロセス内で実行する。
  */
+import initSqlJs from 'sql.js';
 import ts from 'typescript';
 import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { CHAPTER_PROGRAMS } from '../src/content/extra/terminalFiles';
 import { extraExercises } from '../src/content/extra/exercises';
 import { exercisesByChapter } from '../src/content/ts/exercises';
 import { normalizeFiles, type Exercise, type Files } from '../src/content/types';
@@ -187,7 +189,7 @@ function judgeRust(ex: Exercise, files: Files) {
 
 /** 練習用ターミナルの node と tsc。ここでは、一時フォルダに書き出して本物の Node.js と TypeScript で動かす */
 const nodeTools: Tools = {
-  async runNode({ fs, cwd, entry, args, out, err }) {
+  async runNode({ fs, cwd, entry, args, env, stdin, out, err }) {
     const dir = mkdtempSync(join(tmpdir(), 'verify-terminal-'));
     try {
       fs.dirs.forEach((d) => mkdirSync(dir + d, { recursive: true }));
@@ -195,7 +197,7 @@ const nodeTools: Tools = {
         mkdirSync(dirname(dir + p), { recursive: true });
         writeFileSync(dir + p, text);
       });
-      const r = spawnSync(process.execPath, [dir + entry, ...args], { cwd: dir + cwd, encoding: 'utf8', timeout: 10000 });
+      const r = spawnSync(process.execPath, [dir + entry, ...args], { cwd: dir + cwd, encoding: 'utf8', timeout: 10000, env: { ...process.env, ...env, PATH: process.env.PATH }, input: stdin ?? '' });
       out(r.stdout);
       err(r.stderr);
       const after: FsSnapshot = { files: [], dirs: ['/'] };
@@ -209,6 +211,7 @@ const nodeTools: Tools = {
       rmSync(dir, { recursive: true, force: true });
     }
   },
+  openSql: () => initSqlJs(),
   async compile(files) {
     const diagnostics = typecheck({ libs: ['node'] } as unknown as Exercise, Object.fromEntries(Object.entries(files).map(([p, t]) => [p.slice(1), t])));
     const compilerOptions = { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext };
@@ -223,6 +226,8 @@ const nodeTools: Tools = {
 async function verifyTerminal(ex: Exercise): Promise<string[]> {
   if (!ex.terminal?.checks.length) return ['  terminal がありません'];
   const shell = new Shell(VirtualFs.fromFiles(normalizeFiles(ex.initial)), nodeTools);
+  if (ex.terminal.setup) shell.setup(ex.terminal.setup);
+  await shell.ready;
   shell.cwd = normalizePath(`${PROJECTS}/${ex.terminal.cwd ?? ''}`);
   const problems: string[] = [];
   if ((await gradeTerminal(ex, shell)).passed) problems.push('  何もしなくても正解になってしまいます');
@@ -318,6 +323,15 @@ for (const [chapterId, list] of Object.entries({ ...exercisesByChapter, ...extra
     } else {
       console.log(`✓ ${ex.id} ${ex.title}`);
     }
+  }
+}
+
+// 「OS」の章のターミナルに入れてあるプログラムが、本文のコードとずれていないか
+const x25 = readFileSync(new URL('../src/content/extra/chapters/x25.mdx', import.meta.url), 'utf8');
+for (const [name, code] of Object.entries(CHAPTER_PROGRAMS)) {
+  if (!x25.includes(`\`\`\`node\n${code}\`\`\``)) {
+    failures++;
+    console.log(`✗ terminalFiles.ts の ${name} が、本文のコードと違います`);
   }
 }
 

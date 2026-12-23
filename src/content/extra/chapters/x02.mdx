@@ -1,6 +1,7 @@
 import figGitStages from '../figures/x02-git-stages.png';
 import figBranchMerge from '../figures/x02-branch-merge.png';
 import figGitObjects from '../figures/x02-git-objects.png';
+import { GIT_FILES, GIT_HISTORY } from '../terminalFiles';
 
 ## バージョン管理とは
 
@@ -57,6 +58,14 @@ a1b2c3d 合計金額を計算する関数を追加
 「いろいろ修正」より「税込み価格の計算で端数を切り捨てるように修正」のほうが、あとで履歴を読むときに役立ちます。
 </Hint>
 
+下の練習用ターミナルで、`my-app` をリポジトリにして、変更を記録してみましょう。ファイルは `code main.ts` で書き換えられます。`git status` は、何かするたびに実行して、表示がどう変わるかを見るのがおすすめです。
+
+<Terminal cwd="my-app" files={{ "my-app/main.ts": 'console.log("買い物アプリ");\n' }} />
+
+<Note title="練習用ターミナルの Git">
+この教材の Git は、本物の動きをまねて作ったものです。よく使うコマンドの表示や、コミットの ID の作り方は本物に合わせていますが、`rebase` や `stash` など、使えない機能もあります。使えるコマンドは `git help` で見られます。
+</Note>
+
 ### .gitignore
 
 Git に入れたくないファイルは、**.gitignore** に書いておきます。
@@ -75,6 +84,8 @@ dist/
   answer={0}
   explain="git add でステージに載せてから、git commit で記録します。"
 />
+
+<Exercise id="x02-commit" />
 
 ## ブランチ
 
@@ -111,6 +122,12 @@ const TAX_RATE = 0.08;
 
 `<<<<<<<` から `>>>>>>>` までを、正しい内容に書き直して（記号の行も消して）、もう一度 `add` と `commit` をすれば解決です。
 コンフリクトは失敗ではなく、「人間が決めてほしい」という Git からの相談です。
+
+<Exercise id="x02-branch" />
+
+<Exercise id="x02-conflict">
+Git は「税率だけ」「送料だけ」の変更でも、となりあった行だと1つのかたまりとみなしてコンフリクトにします。どちらかを選ぶのではなく、両方の変更の**意図**を残すのが正しい解決です。直したあとに動かして確かめることも忘れないようにしましょう。
+</Exercise>
 
 ## 仕組み：Git は何を記録しているのか
 
@@ -209,6 +226,10 @@ $ git cat-file -p 4b825dc6      # そのコミットの tree
 040000 tree 8a2f1c0d...    src
 ```
 
+次のターミナルの `my-app` には、コミットが2つ入っています。`git cat-file -p HEAD` から始めて、表示された ID（先頭の数桁だけでよい）をたどり、`total.ts` の中身まで行き着いてみましょう。`cat .git/HEAD` や `cat .git/refs/heads/main` も試せます。
+
+<Terminal cwd="my-app" files={GIT_FILES} setup={GIT_HISTORY} />
+
 ### TypeScript で Git の仕組みを真似してみる
 
 Git の中心の考え方は、「中身から ID を作って保存する」「コミットは親の ID を持つ」「ブランチは ID を指す名札」の3つです。これを TypeScript で小さく再現してみましょう（本物の Git は SHA-1 などの強力なハッシュを使いますが、ここでは簡単な計算で代用します）。
@@ -291,7 +312,12 @@ ID は中身から決まるので、「どのオブジェクトが足りない�
 `! [rejected] main -> main (fetch first)` と表示されたら、GitHub の main に、あなたの手元にないコミットが増えています。
 このまま名札を進めると、その人のコミットが履歴からたどれなくなってしまうので、Git は fast-forward で進められない push を断ります。
 `git pull` で相手のコミットを取り込んで（必要ならコンフリクトを解決して）から、もう一度 push しましょう。
+自分の手元にも新しいコミットがあるときは、「合わせ方を決めてください」と言われて止まります。マージで合わせるなら `git pull --no-rebase` と書きます。
 </Warning>
+
+<Exercise id="x02-push">
+練習用ターミナルの GitHub は、このページの中だけにある見せかけのものです。インターネットには何も送られません。
+</Exercise>
 
 ### GitHub は「置き場所 + 共同作業の機能」
 

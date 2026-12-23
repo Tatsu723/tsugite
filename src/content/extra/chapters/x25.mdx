@@ -1,5 +1,6 @@
 import figProcessThread from '../figures/x25-process-thread.png';
 import figStreams from '../figures/x25-streams.png';
+import { NODE_FILES, STREAM_FILES } from '../terminalFiles';
 
 ## OS とは
 
@@ -158,6 +159,14 @@ $ node count-lines.ts                    # キーボードから読む（入力�
 ```
 
 `count-lines.ts` の中身は、相手がファイルなのか、キーボードなのか、ほかのコマンドなのかを知りません。つなぎ先を決めているのは、プログラムを起動したシェルと OS です（次の「OS から見た標準入出力」）。
+
+次のターミナルには、`count-lines.ts` のほかに、`report.ts`・`memo.txt`・`access.log` が入っています。ここまでに出てきたリダイレクトとパイプを試してみましょう。`node count-lines.ts` だけを実行すると、キーボードから入力できます。
+
+<Terminal files={STREAM_FILES} />
+
+<Exercise id="x25-pipe" />
+
+<Exercise id="x25-redirect" />
 
 ### OS から見た標準入出力
 
@@ -326,6 +335,8 @@ $ ./deploy.sh
 
 `Permission denied` は、その操作をする権限がないという意味です。
 
+<Exercise id="x25-chmod" />
+
 <Warning title="sudo は慎重に">
 `sudo` を付けると、管理者（root）の権限でコマンドを実行できます。何でもできてしまうため、間違えるとシステムを壊すこともあります。
 エラーが出たからといって、意味がわからないまま `sudo` を付けて実行するのはやめましょう。とくに `sudo rm` は要注意です。
@@ -348,7 +359,7 @@ AI のコーディングツール（「Antigravity CLIで開発する」の章�
 ### 準備：Node.js で TypeScript を動かす
 
 標準ストリームやファイルを扱う機能は、TypeScript という言語ではなく、**ランタイム**（JavaScript を実行する環境。ブラウザや Node.js）が用意しています。同じ JavaScript でも、ブラウザでは画面を操作する `document` が使え、Node.js ではファイルを扱う `node:fs` が使える、というように、ランタイムによって使える機能が違います。
-ブラウザは、安全のために、Web ページが勝手にパソコンのファイルを読み書きすることを許しません。そのため、この節のコードは**この教材のエディタでは実行できません**。手元のパソコンの **Node.js** で動かします（コードの右上に「Node.js で実行」と書いてあるものです）。
+ブラウザは、安全のために、Web ページが勝手にパソコンのファイルを読み書きすることを許しません。そのため、この節のコードは**この教材のコード欄では実行できません**。手元のパソコンの **Node.js** で動かします（コードの右上に「Node.js で実行」と書いてあるものです）。すぐに試したいときは、次の「練習用ターミナルで試す」を使ってください。
 
 ```bash
 $ mkdir os-practice && cd os-practice
@@ -369,6 +380,14 @@ Node.js の機能は、`node:` から始まる名前のモジュールから `im
 - `node:path`：パスを組み立てる・分解する
 - `node:readline`：ストリームを1行ずつ読む
 - `process`（`import` なしで使える）：標準ストリーム（`process.stdin` など）、コマンドの引数（`process.argv`）、終了コード（`process.exitCode`）
+
+### 練習用ターミナルで試す
+
+この節に出てくるプログラムは、下の練習用ターミナルにすべて入っています。`ls` で確かめ、読み進めながら `node ファイル名` で動かしてみましょう。`code ファイル名` で書き換えることもできます。
+
+<Terminal files={NODE_FILES} />
+
+`settings.ts` は Zod を使うので、先に `npm install zod` を実行します。
 
 ### 標準入力をまとめて読む
 

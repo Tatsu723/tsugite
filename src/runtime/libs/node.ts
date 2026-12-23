@@ -31,7 +31,55 @@ export type NodeOptions = {
   dirs?: Set<string>;
   /** 出力を、ためずにそのまま渡す先（練習用ターミナルで使う） */
   write?: (fd: 1 | 2, text: string) => void;
+  env?: Record<string, string>;
+  /** 標準入力の中身。null なら readLine でキーボードから読む */
+  stdin?: string | null;
+  readLine?: () => Promise<string | null>;
 };
+
+/** Node.js の読み取りストリームのうち、for await と on('data') で読む部分だけのまね */
+class Readable {
+  private listeners: Record<string, ((v?: unknown) => void)[]> = {};
+  private started = false;
+  isTTY: boolean;
+  constructor(
+    private source: () => AsyncGenerator<string>,
+    private track: (n: 1 | -1) => void,
+    isTTY = false,
+  ) {
+    this.isTTY = isTTY;
+  }
+  async *[Symbol.asyncIterator]() {
+    yield* this.source();
+  }
+  setEncoding() {
+    return this;
+  }
+  on(name: string, fn: (v?: unknown) => void) {
+    (this.listeners[name] ??= []).push(fn);
+    if ((name === 'data' || name === 'end') && !this.started) {
+      this.started = true;
+      this.track(1);
+      void this.pump().finally(() => this.track(-1));
+    }
+    return this;
+  }
+  once = this.on;
+  resume = () => this;
+  pause = () => this;
+  private emit = (name: string, v?: unknown) => this.listeners[name]?.forEach((f) => f(v));
+  private async pump() {
+    await null; // on をすべて登録し終わってから流し始める
+    try {
+      for await (const chunk of this) this.emit('data', chunk);
+      this.emit('end');
+      this.emit('close');
+    } catch (e) {
+      if (!this.listeners.error) throw e;
+      this.emit('error', e);
+    }
+  }
+}
 
 export function createNode(fresh: (name: string) => Promise<unknown>, options: NodeOptions = {}) {
   const cwd = options.cwd ?? HOME;
@@ -80,6 +128,16 @@ export function createNode(fresh: (name: string) => Promise<unknown>, options: N
       const text = isDir ? '' : get(p, 'stat');
       return { size: new TextEncoder().encode(text).length, mtime: new Date(), isFile: () => !isDir, isDirectory: () => isDir };
     },
+    readdir: async (p: PathLike, o?: { withFileTypes?: boolean }) => {
+      const dir = abs(p);
+      if (!dirs.has(dir)) throw files.has(dir) ? fail('ENOTDIR', 'not a directory', 'scandir', dir) : enoent('scandir', dir);
+      const names = [...files.keys(), ...dirs].filter((x) => x !== '/' && dirname(x) === dir).map((x) => basename(x)).sort();
+      if (!o?.withFileTypes) return names;
+      return names.map((name) => {
+        const isDir = dirs.has(normalize(`${dir}/${name}`));
+        return { name, parentPath: dir, isFile: () => !isDir, isDirectory: () => isDir };
+      });
+    },
     rename: async (a: PathLike, b: PathLike) => {
       const text = get(a, 'rename');
       files.delete(abs(a));
@@ -92,8 +150,13 @@ export function createNode(fresh: (name: string) => Promise<unknown>, options: N
     rm: async (p: PathLike, o?: { force?: boolean }) => {
       if (!files.delete(abs(p)) && !o?.force) throw enoent('rm', abs(p));
     },
-    mkdir: async (p: PathLike) => {
-      dirs.add(abs(p));
+    mkdir: async (p: PathLike, o?: { recursive?: boolean }) => {
+      const path = abs(p);
+      if (!o?.recursive) {
+        if (dirs.has(path) || files.has(path)) throw fail('EEXIST', 'file already exists', 'mkdir', path);
+        if (!dirs.has(dirname(path))) throw enoent('mkdir', path);
+      }
+      for (let d = path; !dirs.has(d); d = dirname(d)) dirs.add(d);
     },
   };
 
@@ -113,6 +176,85 @@ export function createNode(fresh: (name: string) => Promise<unknown>, options: N
     extname: (p: string) => /\.[^./]*$/.exec(p)?.[0] ?? '',
   };
 
+  let active = 0;
+  const track = (n: 1 | -1) => void (active += n);
+  const stdin = new Readable(
+    async function* () {
+      if (typeof options.stdin === 'string') {
+        if (options.stdin) yield options.stdin;
+        return;
+      }
+      for (let l = await options.readLine?.(); typeof l === 'string'; l = await options.readLine?.()) yield `${l}\n`;
+    },
+    track,
+    typeof options.stdin !== 'string',
+  );
+  const createReadStream = (p: PathLike) =>
+    new Readable(async function* () {
+      yield get(p);
+    }, track);
+  const text = async (stream: AsyncIterable<unknown>) => {
+    let s = '';
+    for await (const chunk of stream) s += String(chunk);
+    return s;
+  };
+
+  /** node:readline。ストリームを1行ずつに分ける */
+  function createInterface({ input }: { input: AsyncIterable<unknown> }) {
+    const it = input[Symbol.asyncIterator]();
+    let rest = '';
+    let ended = false;
+    let closed = false;
+    const next = async (): Promise<string | null> => {
+      while (!closed) {
+        const cut = rest.indexOf('\n');
+        if (cut !== -1 || (ended && rest)) {
+          const line = cut === -1 ? rest : rest.slice(0, cut);
+          rest = cut === -1 ? '' : rest.slice(cut + 1);
+          return line.replace(/\r$/, '');
+        }
+        if (ended) return null;
+        const r = await it.next();
+        if (r.done) ended = true;
+        else rest += String(r.value);
+      }
+      return null;
+    };
+    const listeners: Record<string, ((v?: string) => void)[]> = {};
+    const rl = {
+      async *[Symbol.asyncIterator]() {
+        for (let l = await next(); l !== null; l = await next()) yield l;
+      },
+      async question(query: string, callback?: (answer: string) => void) {
+        process.stdout.write(query);
+        track(1);
+        const line = await next();
+        track(-1);
+        // 入力が終わっていたら、本物と同じく答えは返ってこない
+        if (line === null) return new Promise<string>(() => {});
+        callback?.(line);
+        return line;
+      },
+      on(name: string, fn: (v?: string) => void) {
+        const first = !listeners.line && name === 'line';
+        (listeners[name] ??= []).push(fn);
+        if (first) {
+          track(1);
+          void (async () => {
+            await null;
+            for await (const l of rl) listeners.line.forEach((f) => f(l));
+            listeners.close?.forEach((f) => f());
+          })().finally(() => track(-1));
+        }
+        return rl;
+      },
+      close() {
+        closed = true;
+      },
+    };
+    return rl;
+  }
+
   let stdout = '';
   let stderr = '';
   const process = {
@@ -123,7 +265,8 @@ export function createNode(fresh: (name: string) => Promise<unknown>, options: N
       throw new ProcessExit('process.exit');
     },
     cwd: () => cwd,
-    env: {} as Record<string, string | undefined>,
+    env: { ...options.env } as Record<string, string | undefined>,
+    stdin,
     platform: 'linux',
     stdout: { write: (t: string) => (options.write ? options.write(1, t) : (stdout += t), true) },
     stderr: { write: (t: string) => (options.write ? options.write(2, t) : (stderr += t), true) },
@@ -162,9 +305,14 @@ export function createNode(fresh: (name: string) => Promise<unknown>, options: N
 
   return {
     process,
+    /** 標準入力などを読んでいる途中か */
+    reading: () => active > 0,
     modules: {
       'node:fs/promises': promises,
-      'node:fs': { readFileSync, writeFileSync, appendFileSync, existsSync, promises },
+      'node:fs': { readFileSync, writeFileSync, appendFileSync, existsSync, createReadStream, promises },
+      'node:readline': { createInterface },
+      'node:readline/promises': { createInterface },
+      'node:stream/consumers': { text, json: async (s: AsyncIterable<unknown>) => JSON.parse(await text(s)) as unknown },
       'node:path': { ...path, default: path },
       'node:url': { fileURLToPath: (u: PathLike) => decodeURIComponent(new URL(String(u)).pathname) },
       'node:process': { default: process },
