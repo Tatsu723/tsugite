@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { normalizeFiles, type Exercise, type ExerciseKind, type Files } from '../content/types';
 import { codeStore, progress, useProgress } from '../progress/store';
 import type { Verdict } from '../runtime/grade';
 import type { TestResult } from '../runtime/protocol';
+import { ensureLibTypes } from '../runtime/libs/types';
 import { runModels, submitExercise, type NamedModel } from '../runtime/session';
 import { CodeEditor, resetModels } from './CodeEditor';
 import { InlineMd } from './InlineMd';
@@ -14,28 +15,50 @@ const KIND_LABEL: Record<ExerciseKind, string> = {
   function: '関数実装',
   type: '型を書く',
   fix: '型エラーを直す',
+  app: '動作を確認',
+  config: '設定を書く',
 };
 
-type Props = { exercise: Exercise; index: number };
+type Props = {
+  exercise: Exercise;
+  /** 章の終わりに並べるときの番号。本文の途中に置くときは付けない */
+  index?: number;
+  /** 解答例の下に出す解説 */
+  children?: ReactNode;
+};
 
-export function ExerciseCard({ exercise: ex, index }: Props) {
+export function ExerciseCard({ exercise: ex, index, children }: Props) {
   const p = useProgress();
   const initial = useMemo(() => normalizeFiles(ex.initial), [ex.initial]);
   const saved = useMemo(() => codeStore.load(ex.id), [ex.id]);
   const startFiles = useMemo<Files>(() => mergeSaved(initial, saved), [initial, saved]);
   const models = useRef<NamedModel[]>([]);
+  const support = useRef<NamedModel[]>([]);
   const saveTimer = useRef<number>(undefined);
 
   const [output, setOutput] = useState<OutputState>({ status: 'idle' });
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [tests, setTests] = useState<TestResult[]>([]);
   const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState('');
+  const [typesReady, setTypesReady] = useState(!ex.libs?.length);
   const [showSolution, setShowSolution] = useState(false);
 
   const hintsSeen = p.hintsSeen[ex.id] ?? 0;
   const solved = !!p.solved[ex.id];
   // 解答例は一度提出するか、ヒントを見たあとに開ける（仕様書 3.2）
   const canOpenSolution = !!p.submitted[ex.id] || hintsSeen > 0;
+
+  // ライブラリの型を読み込んでからエディタを出す（読み込む前だと、import がすべて型エラーに見えてしまう）
+  useEffect(() => {
+    if (!ex.libs?.length) return;
+    let alive = true;
+    const ready = () => alive && setTypesReady(true);
+    ensureLibTypes(ex.libs).then(ready, ready);
+    return () => {
+      alive = false;
+    };
+  }, [ex.libs]);
 
   function handleChange(files: Files) {
     window.clearTimeout(saveTimer.current);
@@ -54,14 +77,24 @@ export function ExerciseCard({ exercise: ex, index }: Props) {
   }
 
   async function submit() {
+    if (!models.current.length) return;
     setBusy(true);
+    setFailure('');
     setOutput({ status: 'running', logs: [] });
-    const result = await submitExercise(ex, models.current);
-    setOutput({ status: 'done', diagnostics: result.diagnostics, run: result.run });
-    setVerdict(result.verdict);
-    setTests(result.run.tests);
-    progress.markSubmitted(ex.id, result.verdict.passed);
-    setBusy(false);
+    try {
+      const result = await submitExercise(ex, models.current, support.current);
+      setOutput({ status: 'done', diagnostics: result.diagnostics, run: result.run });
+      setVerdict(result.verdict);
+      setTests(result.run.tests);
+      progress.markSubmitted(ex.id, result.verdict.passed);
+    } catch (e) {
+      // 通信の失敗など、採点そのものができなかったとき（不正解にはしない）
+      setOutput({ status: 'idle' });
+      setVerdict(null);
+      setFailure(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
   }
 
   function reset() {
@@ -69,15 +102,26 @@ export function ExerciseCard({ exercise: ex, index }: Props) {
     resetModels(models.current, initial);
     codeStore.clear(ex.id);
     setVerdict(null);
+    setFailure('');
     setOutput({ status: 'idle' });
   }
+
+  const submitOnly = !!ex.harness;
+  const placeholder = <pre className="editor-placeholder">{Object.values(startFiles)[0]}</pre>;
+  // 「提出」だけの問題では、見せるもの（型エラーや出力）があるときだけ出力欄を出す
+  const showOutput =
+    output.status === 'done'
+      ? !submitOnly || output.diagnostics.length + output.run.logs.length > 0
+      : output.status === 'running' && !submitOnly;
 
   return (
     <section className={`exercise ${solved ? 'solved' : ''}`} id={`exercise-${ex.id}`}>
       <header className="exercise-header">
         <h3>
-          問題{index + 1}
-          {ex.advanced && <span className="advanced">（発展）</span>}　{ex.title}
+          {index === undefined ? '自分で書こう：' : `問題${index + 1}`}
+          {ex.advanced && <span className="advanced">（発展）</span>}
+          {index !== undefined && '　'}
+          {ex.title}
         </h3>
         <span className="badge kind">{KIND_LABEL[ex.kind]}</span>
         {solved && <span className="badge ok">✓ 正解済み</span>}
@@ -93,21 +137,31 @@ export function ExerciseCard({ exercise: ex, index }: Props) {
         </div>
       )}
 
-      <LazyMount placeholder={<pre className="editor-placeholder">{Object.values(startFiles)[0]}</pre>}>
-        <CodeEditor
-          basePath={`file:///exercises/${ex.id}/`}
-          files={startFiles}
-          onReady={(m) => (models.current = m)}
-          onChange={handleChange}
-        />
+      <LazyMount placeholder={placeholder}>
+        {typesReady ? (
+          <CodeEditor
+            basePath={`file:///exercises/${ex.id}/`}
+            files={startFiles}
+            support={ex.support}
+            onReady={(m, s) => {
+              models.current = m;
+              support.current = s;
+            }}
+            onChange={handleChange}
+          />
+        ) : (
+          placeholder
+        )}
       </LazyMount>
 
       <div className="toolbar">
-        <button className="btn" onClick={run} disabled={busy}>
-          実行
-        </button>
-        <button className="btn primary" onClick={submit} disabled={busy}>
-          提出
+        {!submitOnly && (
+          <button className="btn" onClick={run} disabled={busy}>
+            実行
+          </button>
+        )}
+        <button className="btn primary" onClick={submit} disabled={busy || !typesReady}>
+          {busy && submitOnly ? '採点中…' : '提出'}
         </button>
         <button
           className="btn ghost"
@@ -128,6 +182,11 @@ export function ExerciseCard({ exercise: ex, index }: Props) {
           初期状態に戻す
         </button>
       </div>
+      {ex.language === 'rust' && (
+        <p className="solution-lock-note">
+          「提出」を押すと、書いたコードを Rust の公式サイト「Rust Playground」（play.rust-lang.org）に送って実行します。個人情報は書かないでください。
+        </p>
+      )}
       {!canOpenSolution && (
         <p className="solution-lock-note" id={`${ex.id}-solution-note`}>
           解答例は、一度提出するかヒントを見ると開けます。
@@ -144,8 +203,13 @@ export function ExerciseCard({ exercise: ex, index }: Props) {
         </ol>
       )}
 
+      {failure && (
+        <div className="verdict fail" role="alert">
+          {failure}
+        </div>
+      )}
       {verdict && <VerdictView verdict={verdict} tests={tests} />}
-      {output.status !== 'idle' && <OutputPanel state={output} />}
+      {showOutput && <OutputPanel state={output} />}
 
       {showSolution && canOpenSolution && (
         <div className="solution">
@@ -156,6 +220,7 @@ export function ExerciseCard({ exercise: ex, index }: Props) {
               <pre>{code}</pre>
             </div>
           ))}
+          {children}
         </div>
       )}
     </section>
@@ -199,7 +264,7 @@ function VerdictView({ verdict, tests }: { verdict: Verdict; tests: TestResult[]
             {tests.map((t, i) => (
               <tr key={i} className={t.ok ? 'ok' : 'ng'}>
                 <td>
-                  <code>{t.expr}</code>
+                  {t.label ?? <code>{t.expr}</code>}
                 </td>
                 <td>
                   <code>{t.expected}</code>

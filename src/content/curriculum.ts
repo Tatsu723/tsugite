@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type { ChapterMeta, Edition, EditionId, Part } from './types';
+import { extraExercises } from './extra/exercises';
 import { exercisesByChapter } from './ts/exercises';
 
 const mdxModules = import.meta.glob<{ default: ComponentType }>('./ts/chapters/*.mdx');
@@ -42,6 +43,7 @@ function extraPart(title: string, rows: [number, string, string, string?][]): Pa
         goal,
         load: extraMdxModules[`./extra/chapters/${id}.mdx`],
         exercises: [],
+        inlineExercises: extraExercises[id],
       } satisfies ChapterMeta;
     }),
   };

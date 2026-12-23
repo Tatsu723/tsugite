@@ -1,7 +1,9 @@
 import { isValidElement, useEffect, useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from 'react';
 import type { MDXComponents } from 'mdx/types';
 import { CopyButton, copyableShell } from './CopyButton';
+import { ExerciseCard } from './ExerciseCard';
 import { Playground } from './Playground';
+import { extraExercises } from '../content/extra/exercises';
 
 /* ---------- コールアウト：本筋から外れる補足やよりよい書き方を枠で囲む ---------- */
 
@@ -53,6 +55,17 @@ export function Answer({ title = '解答例を見る', children }: CalloutProps)
       <div className="answer-body">{children}</div>
     </details>
   );
+}
+
+/* ---------- 本文の途中に置く、採点できる演習問題 ---------- */
+
+/** 問題の中身は src/content/extra/exercises/ に書く。children は解答例の下に出す解説 */
+export function Exercise({ id, children }: { id: string; children?: ReactNode }) {
+  const ex = Object.values(extraExercises)
+    .flat()
+    .find((e) => e.id === id);
+  if (!ex) throw new Error(`演習問題 ${id} が見つかりません`);
+  return <ExerciseCard exercise={ex}>{children}</ExerciseCard>;
 }
 
 /* ---------- エラーメッセージの表示（動かないコードとエラーを並べる） ---------- */
@@ -238,6 +251,7 @@ export const mdxComponents: MDXComponents = {
   TsPoint,
   Think,
   Answer,
+  Exercise,
   ErrorMessage,
   Quiz,
   EvalSteps,

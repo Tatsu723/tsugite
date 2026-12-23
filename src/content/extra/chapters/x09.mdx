@@ -632,50 +632,9 @@ function TodoApp() {
 TypeScript編の「ジェネリクス入門」の章の型引数 `<T>` を使うと、どんな型の状態にも使える部品になります。
 `useState(() => ...)` のように関数を渡すと、その関数は**最初の1回だけ**実行されます。`localStorage` を読むような少し重い処理を、描き直しのたびに実行しないための書き方です。
 
-<Think title="自分で考えよう：表示を絞り込む">
-「状態をどこに置くか」の `TodoApp` に、「すべて／未完了／完了」の3つのボタンで、表示する ToDo を絞り込む機能を足しましょう。
-
-- 今どれが選ばれているかを、状態として持つ
-- 絞り込んだあとの一覧は、**状態にしない**（何から計算できるでしょうか）
-- 選ばれているボタンは押せないようにする（`disabled`）
-</Think>
-
-<Answer title="ヒントを見る">
-- 選ばれているものは `"all" | "active" | "done"` の3通りなので、TypeScript編の「型エイリアス」の章のユニオン型とリテラル型で型を作れます
-- 絞り込んだ一覧は、`todos` と「選ばれているもの」から `filter` で計算できます
-- 3つのボタンは、`["all", "active", "done"]` の配列を `map` して作ると短く書けます
-</Answer>
-
-<Answer>
-```tsx
-type Filter = "all" | "active" | "done";
-const labels: Record<Filter, string> = { all: "すべて", active: "未完了", done: "完了" };
-
-export function TodoApp() {
-  const [todos, setTodos] = useState<Todo[]>([]);
-  const [filter, setFilter] = useState<Filter>("all");
-
-  // 状態にせず、毎回計算する
-  const visible = todos.filter((t) => (filter === "all" ? true : filter === "done" ? t.done : !t.done));
-
-  return (
-    <main>
-      <AddTodo onAdd={(title) => setTodos([...todos, { id: Date.now(), title, done: false }])} />
-      <div>
-        {(["all", "active", "done"] as const).map((f) => (
-          <button key={f} onClick={() => setFilter(f)} disabled={filter === f}>
-            {labels[f]}
-          </button>
-        ))}
-      </div>
-      <TodoList todos={visible} />
-    </main>
-  );
-}
-```
-
+<Exercise id="x09-filter">
 `visible` を `useState` で持つと、`todos` や `filter` を変えるたびに `visible` も更新し忘れないようにする必要が出てきます。元になる `todos` と `filter` だけを状態にしておけば、`visible` はいつも正しくなります。
-</Answer>
+</Exercise>
 
 <Quiz
   q="React で、ボタンを押したときに画面の数字を増やすにはどうするのが正しいでしょう？"

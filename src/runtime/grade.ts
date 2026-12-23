@@ -25,22 +25,31 @@ export type GradeInput = {
   /** 型テスト部分で起きた型エラー（＝指定どおりの型になっていない） */
   typeTestDiagnostics: Diagnostic[];
   banned: string[];
+  /** reject に当てはまった書き方の説明 */
+  rejected?: string[];
   run: RunResult | null;
 };
 
 /** 仕様書 3.3 の判定方法にしたがって採点する */
 export function grade(ex: Exercise, input: GradeInput): Verdict {
   const checks: Check[] = [];
-  const { diagnostics, typeTestDiagnostics, banned, run } = input;
+  const { diagnostics, typeTestDiagnostics, banned, rejected = [], run } = input;
 
-  checks.push({
-    label: '型エラーが0件',
-    ok: diagnostics.length === 0,
-    detail: diagnostics.length ? `${diagnostics.length}件の型エラーがあります` : undefined,
-  });
+  // 設定ファイル（JSON）には型チェックがない
+  if (ex.kind !== 'config') {
+    checks.push({
+      label: '型エラーが0件',
+      ok: diagnostics.length === 0,
+      detail: diagnostics.length ? `${diagnostics.length}件の型エラーがあります` : undefined,
+    });
+  }
 
   if (ex.forbid) {
     checks.push({ label: '禁止された書き方を使っていない', ok: banned.length === 0, detail: banned.join(' ') });
+  }
+
+  if (ex.reject) {
+    checks.push({ label: '指定した書き方になっている', ok: rejected.length === 0, detail: rejected.join('\n') });
   }
 
   if (ex.typeTests) {

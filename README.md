@@ -5,7 +5,7 @@ https://types-tips.app/
 プログラミング初学者が TypeScript を軸に学ぶための学習 Web アプリです。
 名前の「TSugite」は TS（TypeScript）と「継ぎ手」を重ねたもので、「つぎて」と読みます。木材をしっかり組み合わせる継ぎ手のように、TypeScript を軸にアプリ開発の知識をつないでいく教材です（旧名「TypeS（チップス）」「TypeScriptから始めるアプリ開発大全」）。
 仕様書にもとづく雛形で、**TypeScript編（第0〜22章）の本文と演習問題**を収録しています。
-周辺知識編（全34章）は読み物として本文を収録しています（練習問題はありません）。
+周辺知識編（全34章）は読み物が中心で、コードを書く演習（React・Hono・Node.js・Tauri・Rust）は本文の途中に置き、ブラウザで採点します。
 
 ## 使い方
 
@@ -44,6 +44,7 @@ src/
     types.ts      練習問題・章の型
     ts/chapters/  TypeScript編の本文（MDX）
     ts/exercises/ TypeScript編の演習問題（章ごとの .ts）
+    extra/exercises/ 周辺知識編の本文中に置く演習問題
   progress/       進捗と書きかけのコードの保存
   runtime/        型チェック・変換・実行・採点
 scripts/
@@ -76,15 +77,27 @@ MDX では本文中の `{` `<` が JSX として解釈されるので、コー�
 | `function` | テストケースを実行して比較 | `tests`（`expr` と `expected`、または `throws`） |
 | `type` | 型エラー0件かつ指定の型か | `typeTests`（`__expectType<__Equal<A, B>>();`） |
 | `fix` | 型エラー0件かつ出力が正しいか | `expectedOutput` |
+| `app` | 実際に動かして、操作や入力への反応を確かめる | `harness` と `tests`（`label` で説明を付ける） |
+| `config` | 設定ファイル（JSON）の中身を確かめる | `harness` と `tests` |
 
 - どの種類でも、型エラーが1件でもあれば不正解です。
 - `forbid: { any: true, assertion: true }` で `any` や `as` による「ごまかし」を禁止できます。
 - 複数ファイルの問題は `initial` / `solution` を `{ "main.ts": ..., "math.ts": ... }` の形にします（最初のキーがエントリー）。
 - 追加・変更したら `npm run verify` で、解答例が正解になり、初期コードが不正解になることを確かめてください。
 
+#### 周辺知識編の演習問題
+
+`src/content/extra/exercises/xNN.ts` に書き、本文の置きたい場所に `<Exercise id="..." />` と書きます（中に書いた文章は、解答例の下に解説として出ます）。
+
+- `libs`：使うライブラリ。`react` と `hono`（Zod を含む）は本物、`node` と `tauri` は模擬の環境（`src/runtime/libs/`）。型と本体は、その問題を開いたとき・提出したときに初めて読み込む
+- `support`：学習者には見せずに用意しておくファイル
+- `harness`：テスト用の JavaScript。学習者のファイルを import して動かす関数を書き、`tests` の `expr` から呼ぶ。React は `@test/react` の `render`、Node.js のコマンドは `@test/node` の `run` を使う
+- `reject`：使ってほしくない書き方
+- `language: 'rust'`：Rust はブラウザで動かせないので、提出したコードを Rust Playground（play.rust-lang.org）に送って実行する。`npm run verify` では、手元の `rustc` で確かめる（なければ飛ばす）
+
 ## 決めたこと・今後の検討事項
 
 - **第22章の fetch**：オフラインでも採点が安定するよう、アプリ内のモック API（`https://api.example.com`、`src/runtime/mockApi.ts`）を採用。それ以外の URL は実際の fetch に流れます。
 - **バージョン固定**：Monaco は `0.52.2`（`monaco.languages.typescript` API が安定している版）、TypeScript は `5.9`（検証スクリプトで Compiler API を使うため）に固定しています。
 - **検証スクリプトと実機の差**：ブラウザは ES Modules（Blob URL）で実行し、検証スクリプトは CommonJS に変換して Node.js で実行します。採点ロジック（`grade.ts` / `testRunner.ts` / `format.ts`）は共通です。
-- 仕様書 7章の未決事項（周辺知識編の練習問題、AI による解説、ログイン、執筆体制、第20章の扱い）は未着手です。
+- 仕様書 7章の未決事項（AI による解説、ログイン、執筆体制、第20章の扱い）は未着手です。
