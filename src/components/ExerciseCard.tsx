@@ -2,12 +2,15 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { normalizeFiles, type Exercise, type ExerciseKind, type Files } from '../content/types';
 import { codeStore, progress, useProgress } from '../progress/store';
 import type { Verdict } from '../runtime/grade';
+import { createShell } from '../terminal/createShell';
+import { gradeTerminal } from '../terminal/grade';
 import type { TestResult } from '../runtime/protocol';
 import { ensureLibTypes } from '../runtime/libs/types';
 import { runModels, submitExercise, type NamedModel } from '../runtime/session';
 import { CodeEditor, resetModels } from './CodeEditor';
 import { InlineMd } from './InlineMd';
 import { LazyMount } from './LazyMount';
+import { TerminalView } from './TerminalView';
 import { OutputPanel, type OutputState } from './OutputPanel';
 
 const KIND_LABEL: Record<ExerciseKind, string> = {
@@ -17,6 +20,7 @@ const KIND_LABEL: Record<ExerciseKind, string> = {
   fix: '型エラーを直す',
   app: '動作を確認',
   config: '設定を書く',
+  terminal: 'ターミナル',
 };
 
 type Props = {
@@ -34,6 +38,12 @@ export function ExerciseCard({ exercise: ex, index, children }: Props) {
   const startFiles = useMemo<Files>(() => mergeSaved(initial, saved), [initial, saved]);
   const models = useRef<NamedModel[]>([]);
   const support = useRef<NamedModel[]>([]);
+  // ターミナルの問題では、ファイルの状態をコードの代わりに保存する。round は「初期状態に戻す」たびに増やす
+  const [round, setRound] = useState(0);
+  const shell = useMemo(
+    () => (ex.terminal ? createShell(initial, ex.terminal.cwd, round === 0 ? saved : null) : null),
+    [ex.terminal, initial, saved, round],
+  );
   const saveTimer = useRef<number>(undefined);
 
   const [output, setOutput] = useState<OutputState>({ status: 'idle' });
@@ -77,6 +87,14 @@ export function ExerciseCard({ exercise: ex, index, children }: Props) {
   }
 
   async function submit() {
+    if (shell) {
+      setBusy(true);
+      const result = await gradeTerminal(ex, shell);
+      setVerdict(result);
+      progress.markSubmitted(ex.id, result.passed);
+      setBusy(false);
+      return;
+    }
     if (!models.current.length) return;
     setBusy(true);
     setFailure('');
@@ -98,7 +116,9 @@ export function ExerciseCard({ exercise: ex, index, children }: Props) {
   }
 
   function reset() {
-    if (!window.confirm('この問題のコードを初期状態に戻しますか？（書いたコードは消えます）')) return;
+    if (!window.confirm(shell ? 'この問題のターミナルを初期状態に戻しますか？（作ったファイルは消えます）' : 'この問題のコードを初期状態に戻しますか？（書いたコードは消えます）')) return;
+    window.clearTimeout(saveTimer.current);
+    setRound((r) => r + 1);
     resetModels(models.current, initial);
     codeStore.clear(ex.id);
     setVerdict(null);
@@ -106,7 +126,7 @@ export function ExerciseCard({ exercise: ex, index, children }: Props) {
     setOutput({ status: 'idle' });
   }
 
-  const submitOnly = !!ex.harness;
+  const submitOnly = !!ex.harness || !!shell;
   const placeholder = <pre className="editor-placeholder">{Object.values(startFiles)[0]}</pre>;
   // 「提出」だけの問題では、見せるもの（型エラーや出力）があるときだけ出力欄を出す
   const showOutput =
@@ -118,7 +138,7 @@ export function ExerciseCard({ exercise: ex, index, children }: Props) {
     <section className={`exercise ${solved ? 'solved' : ''}`} id={`exercise-${ex.id}`}>
       <header className="exercise-header">
         <h3>
-          {index === undefined ? '自分で書こう：' : `問題${index + 1}`}
+          {index === undefined ? shell ? 'やってみよう：' : '自分で書こう：' : `問題${index + 1}`}
           {ex.advanced && <span className="advanced">（発展）</span>}
           {index !== undefined && '　'}
           {ex.title}
@@ -137,22 +157,26 @@ export function ExerciseCard({ exercise: ex, index, children }: Props) {
         </div>
       )}
 
-      <LazyMount placeholder={placeholder}>
-        {typesReady ? (
-          <CodeEditor
-            basePath={`file:///exercises/${ex.id}/`}
-            files={startFiles}
-            support={ex.support}
-            onReady={(m, s) => {
-              models.current = m;
-              support.current = s;
-            }}
-            onChange={handleChange}
-          />
-        ) : (
-          placeholder
-        )}
-      </LazyMount>
+      {shell ? (
+        <TerminalView key={round} shell={shell} onChange={() => handleChange(shell.toSaved())} />
+      ) : (
+        <LazyMount placeholder={placeholder}>
+          {typesReady ? (
+            <CodeEditor
+              basePath={`file:///exercises/${ex.id}/`}
+              files={startFiles}
+              support={ex.support}
+              onReady={(m, s) => {
+                models.current = m;
+                support.current = s;
+              }}
+              onChange={handleChange}
+            />
+          ) : (
+            placeholder
+          )}
+        </LazyMount>
+      )}
 
       <div className="toolbar">
         {!submitOnly && (

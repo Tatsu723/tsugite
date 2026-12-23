@@ -79,6 +79,7 @@ MDX では本文中の `{` `<` が JSX として解釈されるので、コー�
 | `fix` | 型エラー0件かつ出力が正しいか | `expectedOutput` |
 | `app` | 実際に動かして、操作や入力への反応を確かめる | `harness` と `tests`（`label` で説明を付ける） |
 | `config` | 設定ファイル（JSON）の中身を確かめる | `harness` と `tests` |
+| `terminal` | コマンドを打ったあとの、ファイルや今いるフォルダを確かめる | `terminal`（`checks` と `solve`） |
 
 - どの種類でも、型エラーが1件でもあれば不正解です。
 - `forbid: { any: true, assertion: true }` で `any` や `as` による「ごまかし」を禁止できます。
@@ -94,6 +95,15 @@ MDX では本文中の `{` `<` が JSX として解釈されるので、コー�
 - `harness`：テスト用の JavaScript。学習者のファイルを import して動かす関数を書き、`tests` の `expr` から呼ぶ。React は `@test/react` の `render`、Node.js のコマンドは `@test/node` の `run` を使う
 - `reject`：使ってほしくない書き方
 - `language: 'rust'`：Rust はブラウザで動かせないので、提出したコードを Rust Playground（play.rust-lang.org）に送って実行する。`npm run verify` では、手元の `rustc` で確かめる（なければ飛ばす）
+
+#### 練習用ターミナル
+
+本文に `<Terminal files={{ "hello.js": "..." }} />` と書くと自由に試せるターミナルに、`kind: 'terminal'` の問題は採点つきのターミナルになります。コードは `src/terminal/` にあり、画面（`TerminalView.tsx`）とは分かれています。
+
+- 本物の OS ではなく、教材に出てくるコマンドの動きをまねたもの。ファイルはメモリの上だけにある（演習の途中の状態は、コードと同じ場所に保存する）
+- `node` は Web Worker、`npx tsc` は Monaco 内蔵の TypeScript で実際に動かす。`npm install` は通信せず、`typescript` を入れたことにする
+- コマンドを増やすときは `commands.ts` の `COMMANDS` に足す。教材に出てくるが動かせないコマンドは `NOT_SUPPORTED` に入れる
+- `npm run verify` では、`solve` のコマンドを実行する前は不正解、あとは正解になることを、本物の Node.js で確かめる
 
 ## 決めたこと・今後の検討事項
 

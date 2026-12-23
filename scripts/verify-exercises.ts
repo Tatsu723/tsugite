@@ -11,9 +11,9 @@
 import ts from 'typescript';
 import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { extraExercises } from '../src/content/extra/exercises';
 import { exercisesByChapter } from '../src/content/ts/exercises';
 import { normalizeFiles, type Exercise, type Files } from '../src/content/types';
@@ -26,6 +26,9 @@ import { HARNESS_FILE, jsonModule, testsAppendix, type RunResult } from '../src/
 import { gradeRust, rustProgram } from '../src/runtime/rust';
 import { createSandbox, describeError, type LogLine } from '../src/runtime/sandbox';
 import { runTests } from '../src/runtime/testRunner';
+import { PROJECTS, VirtualFs, normalizePath, type FsSnapshot } from '../src/terminal/fs';
+import { gradeTerminal } from '../src/terminal/grade';
+import { Shell, type Tools } from '../src/terminal/shell';
 import { collectLibTypes } from './lib-types';
 
 /** src/runtime/monaco.ts の COMPILER_OPTIONS とそろえる */
@@ -182,6 +185,57 @@ function judgeRust(ex: Exercise, files: Files) {
   }
 }
 
+/** 練習用ターミナルの node と tsc。ここでは、一時フォルダに書き出して本物の Node.js と TypeScript で動かす */
+const nodeTools: Tools = {
+  async runNode({ fs, cwd, entry, args, out, err }) {
+    const dir = mkdtempSync(join(tmpdir(), 'verify-terminal-'));
+    try {
+      fs.dirs.forEach((d) => mkdirSync(dir + d, { recursive: true }));
+      fs.files.forEach(([p, text]) => {
+        mkdirSync(dirname(dir + p), { recursive: true });
+        writeFileSync(dir + p, text);
+      });
+      const r = spawnSync(process.execPath, [dir + entry, ...args], { cwd: dir + cwd, encoding: 'utf8', timeout: 10000 });
+      out(r.stdout);
+      err(r.stderr);
+      const after: FsSnapshot = { files: [], dirs: ['/'] };
+      for (const e of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+        const full = join(e.parentPath, e.name);
+        if (e.isDirectory()) after.dirs.push(full.slice(dir.length));
+        else after.files.push([full.slice(dir.length), readFileSync(full, 'utf8')]);
+      }
+      return { exitCode: r.status ?? 1, fs: after };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
+  async compile(files) {
+    const diagnostics = typecheck({ libs: ['node'] } as unknown as Exercise, Object.fromEntries(Object.entries(files).map(([p, t]) => [p.slice(1), t])));
+    const compilerOptions = { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext };
+    return {
+      js: Object.fromEntries(Object.entries(files).map(([p, t]) => [p, ts.transpileModule(t, { compilerOptions }).outputText])),
+      diagnostics: diagnostics.map((d) => ({ ...d, file: `/${d.file}` })),
+    };
+  },
+};
+
+/** 解答のコマンドを実行する前とあとで採点し、おかしな点を返す */
+async function verifyTerminal(ex: Exercise): Promise<string[]> {
+  if (!ex.terminal?.checks.length) return ['  terminal がありません'];
+  const shell = new Shell(VirtualFs.fromFiles(normalizeFiles(ex.initial)), nodeTools);
+  shell.cwd = normalizePath(`${PROJECTS}/${ex.terminal.cwd ?? ''}`);
+  const problems: string[] = [];
+  if ((await gradeTerminal(ex, shell)).passed) problems.push('  何もしなくても正解になってしまいます');
+  const r = await shell.capture(ex.terminal.solve);
+  if (r.stderr) problems.push(`  解答のコマンドでエラーが出ます\n${r.stderr}`);
+  const saved = shell.toSaved();
+  shell.restore(saved);
+  if (JSON.stringify(shell.toSaved()) !== JSON.stringify(saved)) problems.push('  保存した状態から元に戻せません');
+  const v = await gradeTerminal(ex, shell);
+  if (!v.passed) problems.push(`  解答例が不正解になります\n${describe(v, [], { logs: [], tests: [], errors: [], timedOut: false }, [])}\n${r.stdout}`);
+  return problems;
+}
+
 async function judge(ex: Exercise, files: Files) {
   const diagnostics = typecheck(ex, files);
   let typeTestDiagnostics: Diagnostic[] = [];
@@ -226,6 +280,13 @@ for (const [chapterId, list] of Object.entries({ ...exercisesByChapter, ...extra
     if (ex.kind === 'function' && !ex.tests?.length) problems.push('  tests がありません');
     if (ex.kind === 'type' && !ex.typeTests) problems.push('  typeTests がありません');
     if ((ex.kind === 'app' || ex.kind === 'config') && !(ex.harness && ex.tests?.length)) problems.push('  harness か tests がありません');
+
+    if (ex.kind === 'terminal') {
+      problems.push(...(await verifyTerminal(ex)));
+      if (problems.length) failures++;
+      console.log(`${problems.length ? '✗' : '✓'} ${ex.id} ${ex.title}${problems.length ? `\n${problems.join('\n')}` : ''}`);
+      continue;
+    }
 
     if (ex.language === 'rust') {
       const sol = judgeRust(ex, normalizeFiles(ex.solution));

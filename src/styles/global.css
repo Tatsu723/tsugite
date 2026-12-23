@@ -1036,6 +1036,93 @@ pre {
   font-size: 12px;
 }
 
+/* ---------- 練習用ターミナル ---------- */
+
+.terminal,
+.terminal-play {
+  margin: 16px 0;
+}
+.terminal-play .terminal {
+  margin: 0;
+}
+.terminal-screen {
+  height: 300px;
+  overflow: auto;
+  background: #111821;
+  color: #eef3f8;
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.6;
+  letter-spacing: 0;
+  cursor: text;
+}
+.terminal-screen:focus-within {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-primary) 60%, transparent);
+}
+.terminal-cmd,
+.terminal-out,
+.terminal-err {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.terminal-err {
+  color: #ff9f94;
+}
+.terminal-prompt {
+  color: #7dd3fc;
+  white-space: nowrap;
+}
+.terminal-input {
+  display: flex;
+  flex-wrap: wrap; /* 今いる場所が長いときは、入力欄を次の行に送る */
+  align-items: center;
+  gap: 1ch;
+}
+.terminal-input input {
+  flex: 1 1 16ch;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.terminal-input input::placeholder {
+  color: #98a5b3;
+}
+.terminal-stop {
+  min-height: 32px;
+  border: 1px solid #4a5664;
+  border-radius: 8px;
+  padding: 2px 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.terminal-editor {
+  margin-top: 12px;
+}
+.terminal-editor-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.terminal-editor-bar .btn {
+  margin-left: auto;
+}
+@media (max-width: 640px) {
+  /* 16px より小さいと、iPhone で入力欄を押したときに画面が拡大される */
+  .terminal-screen {
+    font-size: 16px;
+  }
+}
+
 /* ---------- 演習問題 ---------- */
 
 .exercises {

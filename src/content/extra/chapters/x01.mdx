@@ -45,6 +45,19 @@ $ rm main.ts          # ファイルを削除する（ゴミ箱には入らな�
 打ち間違いが減るので、ぜひ習慣にしましょう。↑キーを押すと、前に打ったコマンドを呼び出せます。
 </Hint>
 
+### 試してみよう
+
+下は、ブラウザの中で動く**練習用のターミナル**です。上のコマンドを打って、動きを確かめてみましょう。使えるコマンドの一覧は `help` で見られます。
+
+<Terminal files={{ "memo.txt": "牛乳を買う\nレポートを出す\n", "my-app/main.ts": 'console.log("こんにちは");\n', "my-app/package.json": '{\n  "name": "my-app"\n}\n' }} />
+
+<Note title="本物のターミナルとの違い">
+練習用のターミナルは、よく使うコマンドの動きをまねたものです。`git` や `curl` のように使えないコマンドもあり、`npm install` は実際にはダウンロードせず、入れたことにします。
+慣れてきたら、自分のパソコンのターミナルでも同じコマンドを試してみましょう。
+</Note>
+
+<Exercise id="x01-files" />
+
 ### パス
 
 ファイルやフォルダの場所を表す文字列を**パス**といいます。
@@ -62,6 +75,8 @@ TypeScript編の「モジュール」の章で `import { add } from "./math";` �
   answer={0}
   explain=".. は「1つ上のフォルダ」を表します。"
 />
+
+<Exercise id="x01-path" />
 
 ## Node.js と npm
 
@@ -83,6 +98,10 @@ JavaScript のファイルは、`node ファイル名` で実行できます。
 $ node hello.js
 こんにちは
 ```
+
+次のターミナルには `hello.js` が入っています。`node hello.js` で実行してみましょう。`code hello.js` と打つと、エディタが開いて中身を書き換えられます（本物のターミナルでも、VS Code を入れて設定すると `code` でファイルを開けます）。
+
+<Terminal files={{ "hello.js": 'const name = "佐藤";\nconsole.log("こんにちは、" + name + "さん");\n' }} />
 
 ### npm でパッケージを入れる
 
@@ -164,6 +183,11 @@ $ node dist/main.js  # 変換された JavaScript を実行する
   answer={0}
   explain="npm run は、package.json の scripts に名前を付けて書いたコマンドを実行します。"
 />
+
+<Exercise id="x01-tsc">
+`main.ts` の間違いは、`price` を文字列（`"300"`）にしていることでした。そのままだと、`+` が足し算ではなく文字をつなぐ計算になります。
+tsc は、型エラーがあっても JavaScript を書き出します（設定で止めることもできます）。変換できたかどうかだけでなく、エラーが出ていないかを必ず確かめましょう。
+</Exercise>
 
 <Hint title="出力をファイルに保存する・コマンドをつなぐ">
 `node report.ts > result.txt` のように `>` を付けると、画面に出るはずだった結果をファイルに保存できます。`cat access.log | grep 404` のように `|` でコマンドどうしをつなぐこともできます。
