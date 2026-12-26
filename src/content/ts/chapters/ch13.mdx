@@ -1,52 +1,8 @@
-## `Array<T>` という書き方
+## ジェネリクスとは
 
-これまで配列の型は `number[]` や `string[]` と書いてきました。実は、同じ型を次のようにも書けます。
-
-```ts
-const a: number[] = [1, 2, 3];
-const b: Array<number> = [1, 2, 3]; // a と同じ型
-
-console.log(a, b);
-```
-
-`Array<number>` は「`number` が入った `Array`（配列）」という意味です。
-`Array` という型は、`< >` の中に**別の型を受け取って**、「〇〇の配列」という型になります。
-このように、型を受け取って使える仕組みを**ジェネリクス**（総称型）といいます。
-
-`< >` に入れる型を**型引数**と呼びます。関数の引数が値を受け取るように、型引数は型を受け取ります。
-
-<Note title="どちらで書く？">
-`number[]` と `Array<number>` はまったく同じ意味です。この教材では短い `number[]` を主に使いますが、
-エディタやエラーメッセージには `Array<T>` の形で表示されることがあるので、読めるようにしておきましょう。
-</Note>
-
-## 配列メソッドの型を読む
-
-「配列メソッドとコールバック」の章で使った配列メソッドの型を、エディタで見てみましょう。下のコードの `map` や `find` にマウスを乗せてみてください。
-
-```ts
-const prices: number[] = [100, 250, 380];
-
-const labels = prices.map((p) => `${p}円`);
-const found = prices.find((p) => p > 200);
-
-console.log(labels, found);
-```
-
-`map` にマウスを乗せると、次のような型が表示されます（少し簡単にしています）。
-
-```text
-map<U>(callbackfn: (value: number) => U): U[]
-```
-
-- `<U>` … この関数は `U` という**型の変数**を使う、という宣言
-- `(value: number) => U` … コールバックは `number` を受け取って `U` を返す
-- `: U[]` … 戻り値は `U` の配列
-
-コールバックが `string` を返したので、`U` が `string` に決まり、`map` の結果は `string[]` になります。
-同じように `find` は `find(predicate: (value: number) => boolean): number | undefined` です。
-
-`T` や `U` は、「あとで具体的な型が入る場所」を表す名前です。慣習として1文字の大文字がよく使われます。
+配列の型 `number[]` は、`Array<number>` とも書けます（「型エイリアス」の章）。
+`Array` は、`< >` の中に**別の型を受け取って**、「〇〇の配列」という型になります。
+このように、型を受け取って使える仕組みを**ジェネリクス**（総称型）、`< >` に入れる型を**型引数**といいます。関数の引数が値を受け取るように、型引数は型を受け取ります。
 
 ## ジェネリック関数を書く
 
@@ -76,23 +32,14 @@ const s = first(["a", "b"]);
 console.log(n, s);
 ```
 
-- 関数名のあとの `<T>` で「この関数は型 `T` を使う」と宣言します。
+- 関数名のあとの `<T>` で「この関数は型 `T` を使う」と宣言します。`T` は「あとで具体的な型が入る場所」の名前で、慣習として1文字の大文字がよく使われます。
 - `items: T[]` … 「`T` の配列」を受け取る
 - `: T | undefined` … 「`T`」か `undefined` を返す
 
 `first([10, 20, 30])` と呼び出すと、引数から `T` が `number` だと**推論**されます。
 `n` と `s` にマウスを乗せて、それぞれ `number | undefined`、`string | undefined` になっていることを確かめましょう。
 
-型引数は、呼び出すときに明示することもできます。
-
-```ts
-function first<T>(items: T[]): T | undefined {
-  return items[0];
-}
-
-const x = first<string>(["a", "b"]);
-const y = first<string>([1, 2]); // エラー：number[] は string[] ではない
-```
+`first<string>(["a", "b"])` のように、呼び出すときに型引数を明示することもできます。
 
 ### 型引数を複数使う
 
@@ -133,30 +80,32 @@ console.log(stringBox.value.length);
 `Box<number>` の `value` は `number`、`Box<string>` の `value` は `string` として扱われます。
 「形は同じで、中身の型だけが違う」データを表すのに便利です。
 
+## 配列メソッドの型を読む
+
+「配列メソッドとコールバック」の章で使った配列メソッドの型を、エディタで見てみましょう。下のコードの `map` や `find` にマウスを乗せてみてください。
+
+```ts
+const prices: number[] = [100, 250, 380];
+
+const labels = prices.map((p) => `${p}円`);
+const found = prices.find((p) => p > 200);
+
+console.log(labels, found);
+```
+
+`map` にマウスを乗せると、次のような型が表示されます（少し簡単にしています）。
+
+```text
+map<U>(callbackfn: (value: number) => U): U[]
+```
+
+- `(value: number) => U` … コールバックは `number` を受け取って `U` を返す
+- `: U[]` … 戻り値は `U` の配列
+
+コールバックが `string` を返したので、`U` が `string` に決まり、`map` の結果は `string[]` になります。
+同じように `find` は `find(predicate: (value: number) => boolean): number | undefined` です。
+
 ## TypeScriptならではのポイント
-
-ジェネリクスを知らないと、「どんな型でも受け取れる関数」を作るために `any`（何でもありの型。「型の抜け穴と道具」の章で学びます）を使いたくなります。
-しかし `any` を使うと、戻り値の型の情報が失われてしまいます。
-
-```ts
-function firstAny(items: any[]): any {
-  return items[0];
-}
-
-const value = firstAny([10, 20, 30]);
-console.log(value.toUpperCase()); // 型エラーにならない！ 実行すると落ちる
-```
-
-ジェネリクスを使えば、「受け取った型をそのまま返す」という関係を保てます。
-
-```ts
-function first<T>(items: T[]): T | undefined {
-  return items[0];
-}
-
-const value = first([10, 20, 30]);
-console.log(value?.toUpperCase()); // 型エラー：number に toUpperCase はない
-```
 
 <TsPoint>
 ジェネリクスは「どんな型でも受け取れる」と「型の情報を失わない」を両立させる仕組みです。

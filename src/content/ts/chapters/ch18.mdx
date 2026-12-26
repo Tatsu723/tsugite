@@ -11,6 +11,21 @@
 - ToDo を**削除**できる
 - ToDo の**一覧を表示**できる
 
+完成すると、操作のたびに一覧が次のように変わります。`[x]` が完了した ToDo です。
+
+```text
+--- 追加 ---
+[ ] 1. 牛乳を買う
+--- 追加 ---
+[ ] 1. 牛乳を買う
+[ ] 2. レポートを書く
+--- 完了 ---
+[ ] 1. 牛乳を買う
+[x] 2. レポートを書く（2026-11-27 完了）
+--- 削除 ---
+[x] 2. レポートを書く（2026-11-27 完了）
+```
+
 そして、作り方のルールを決めておきます。
 
 - ToDo の状態（未完了／完了）は、**判別可能なユニオン**（「判別可能なユニオン」の章）で表す
@@ -48,70 +63,41 @@ console.log(initialState);
 
 状態の更新は、すべて「**今の状態を受け取って、新しい状態を返す関数**」として書きます。
 
-```ts
-type Todo =
-  | { id: number; title: string; status: "active" }
-  | { id: number; title: string; status: "done"; completedAt: string };
-type State = { readonly todos: readonly Todo[]; readonly nextId: number };
-
-function addTodo(state: State, title: string): State {
-  if (title.trim() === "") {
-    return state; // 空のタイトルは追加しない
-  }
-  const todo: Todo = { id: state.nextId, title, status: "active" };
-  return { todos: [...state.todos, todo], nextId: state.nextId + 1 };
-}
-
-const s0: State = { todos: [], nextId: 1 };
-const s1 = addTodo(s0, "牛乳を買う");
-const s2 = addTodo(s1, "レポートを書く");
-
-console.log(s0); // 元の状態は変わらない
-console.log(s2);
+```text
+addTodo(今の状態, タイトル)       → 新しい状態
+completeTodo(今の状態, ID, 日付)  → 新しい状態
+removeTodo(今の状態, ID)          → 新しい状態
 ```
 
-- `文字列.trim()` は、前後の空白を取り除いた文字列を返します。空白だけのタイトルも追加しないようにしています。
-- `{ id: state.nextId, title, status: "active" }` の `title` は、`title: title` の省略形です。
-- 新しい配列は `[...state.todos, todo]` で作り、元の配列は変えません。
+中身は演習問題で書きます。どれも「値と参照」の章の「イミュータブルな更新」で使った道具で作れます。
+どの操作に、スプレッド構文・`map`・`filter` のどれが合うかを考えてみましょう。
 
-この形にしておくと、「どの操作で、状態がどう変わったか」を1つずつ確かめられます。演習問題で、完了と削除の関数も作ります。
+- 追加するときは、`nextId` を1増やすのも忘れないようにします。元の状態は変えません。
+- `文字列.trim()` は、前後の空白を取り除いた文字列を返します。空白だけのタイトルを見分けるのに使えます。
+- `{ title: title }` のように、プロパティ名と変数名が同じときは `{ title }` と省略できます。
+
+この形にしておくと、「どの操作で、状態がどう変わったか」を1つずつ確かめられます。
 
 ## 一覧を表示する
 
-表示も、状態から文字列を作る関数として書きます。状態の種類ごとに表示を変えるので、switch 文で絞り込みます。
-
-```ts
-type Todo =
-  | { id: number; title: string; status: "active" }
-  | { id: number; title: string; status: "done"; completedAt: string };
-
-function formatTodo(todo: Todo): string {
-  switch (todo.status) {
-    case "active":
-      return `[ ] ${todo.id}. ${todo.title}`;
-    case "done":
-      return `[x] ${todo.id}. ${todo.title}（${todo.completedAt} 完了）`;
-  }
-}
-
-console.log(formatTodo({ id: 1, title: "牛乳を買う", status: "active" }));
-console.log(formatTodo({ id: 2, title: "レポートを書く", status: "done", completedAt: "2026-11-27" }));
-```
-
-`case "done":` の中でだけ `todo.completedAt` が使えることに注目しましょう。`case "active":` の中で使おうとすると型エラーになります。
+表示も、状態から文字列を作る関数として書きます。未完了と完了では表示が違うので、`status` を switch 文で調べて絞り込みます。
+`completedAt` を使えるのは、`case "done":` の中だけです。`case "active":` の中で使おうとすると型エラーになります。
 
 ## コマンドで操作をまとめる
 
 最後に、「追加」「完了」「削除」という**操作そのもの**も型で表します。これも判別可能なユニオンです。
+たとえば「追加」は、次のように表せます。
 
 ```ts
-type Command =
-  | { type: "add"; title: string }
-  | { type: "complete"; id: number; at: string }
-  | { type: "remove"; id: number };
+type AddCommand = { type: "add"; title: string };
+
+const command: AddCommand = { type: "add", title: "牛乳を買う" };
+console.log(command);
 ```
 
-すると、「コマンドの配列」を順番に適用するだけで、アプリの動きを再現できます。
+「完了」と「削除」には、それぞれどんな情報が必要でしょうか。演習問題で考えてみましょう。
+
+操作を型で表しておくと、「コマンドの配列」を順番に適用するだけで、アプリの動きを再現できます。
 配列を1つの値にまとめるのは、「配列メソッドとコールバック」の章の `reduce` の得意分野です。
 
 ```text
@@ -124,68 +110,6 @@ const finalState = commands.reduce(apply, initialState);
 「状態 + 操作 → 新しい状態」という関数は、React の `useReducer` と同じ考え方です。
 周辺知識編で画面を作るときは、ここで作った関数を、ほぼそのまま再利用できます。
 </Note>
-
-## 全体を動かしてみる
-
-ここまでの部品をすべて組み合わせたプログラムです。実行して、コマンドの適用ごとに状態が変わっていく様子を確かめましょう。
-
-```ts
-type Todo =
-  | { id: number; title: string; status: "active" }
-  | { id: number; title: string; status: "done"; completedAt: string };
-type State = { readonly todos: readonly Todo[]; readonly nextId: number };
-type Command =
-  | { type: "add"; title: string }
-  | { type: "complete"; id: number; at: string }
-  | { type: "remove"; id: number };
-
-function apply(state: State, command: Command): State {
-  switch (command.type) {
-    case "add": {
-      if (command.title.trim() === "") return state;
-      const todo: Todo = { id: state.nextId, title: command.title, status: "active" };
-      return { todos: [...state.todos, todo], nextId: state.nextId + 1 };
-    }
-    case "complete":
-      return {
-        ...state,
-        todos: state.todos.map((t): Todo =>
-          t.id === command.id && t.status === "active"
-            ? { id: t.id, title: t.title, status: "done", completedAt: command.at }
-            : t,
-        ),
-      };
-    case "remove":
-      return { ...state, todos: state.todos.filter((t) => t.id !== command.id) };
-  }
-}
-
-function formatTodo(todo: Todo): string {
-  switch (todo.status) {
-    case "active":
-      return `[ ] ${todo.id}. ${todo.title}`;
-    case "done":
-      return `[x] ${todo.id}. ${todo.title}（${todo.completedAt} 完了）`;
-  }
-}
-
-const commands: Command[] = [
-  { type: "add", title: "牛乳を買う" },
-  { type: "add", title: "レポートを書く" },
-  { type: "add", title: "部屋の掃除" },
-  { type: "complete", id: 2, at: "2026-11-27" },
-  { type: "remove", id: 1 },
-];
-
-let state: State = { todos: [], nextId: 1 };
-for (const command of commands) {
-  state = apply(state, command);
-  console.log(`--- ${command.type} ---`);
-  state.todos.forEach((t) => console.log(formatTodo(t)));
-}
-```
-
-`commands` を書き換えて、いろいろな操作を試してみましょう。たとえば `{ type: "add", title: "   " }` を足しても、ToDo が増えないことを確かめられます。
 
 ## TypeScriptならではのポイント
 

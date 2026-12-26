@@ -5,22 +5,6 @@ import figCh16ClassInstance from '../figures/ch16-class-instance.png';
 オブジェクトの形に名前を付ける方法として、`type` のほかに **`interface`** があります。
 
 ```ts
-interface User {
-  name: string;
-  age: number;
-}
-
-const user: User = { name: "佐藤", age: 20 };
-console.log(user);
-```
-
-`type User = { ... }` とほぼ同じ意味です。`=` を書かないことに注意しましょう。
-
-### メソッドを持つ型
-
-「オブジェクト」の章で学んだメソッドも、interface に書けます。書き方は `type` のとき（「型エイリアス」の章）と同じです。
-
-```ts
 interface Greeter {
   name: string;
   greet(): string; // 引数なしで string を返すメソッド
@@ -36,31 +20,14 @@ const greeter: Greeter = {
 console.log(greeter.greet());
 ```
 
-メソッドの中の `this` は、呼び出したときの「`.`」の左側のオブジェクト（ここでは `greeter`）を指します（「オブジェクト」の章）。
-
-### extends で拡張する
-
-`extends` を使うと、既存の interface にプロパティを足した新しい interface を作れます。
-
-```ts
-interface Person {
-  name: string;
-}
-
-interface Student extends Person {
-  studentId: string;
-}
-
-const s: Student = { name: "鈴木", studentId: "S-001" };
-console.log(s);
-```
+`type Greeter = { ... }` とほぼ同じ意味です。`=` を書かないことに注意しましょう。
 
 ## interface と type の使い分け
 
 `type` と `interface` は、オブジェクトの形を表す点ではほとんど同じです。主な違いは次のとおりです。
 
 - `type` は、ユニオン型（`"a" | "b"`）やリテラル型など、**オブジェクト以外の型**にも名前を付けられる
-- `interface` は、`extends` で拡張でき、次に学ぶ**クラスと組み合わせる**ときによく使われる
+- `interface` は、次に学ぶ**クラスと組み合わせる**ときによく使われる
 
 <Hint title="この教材での使い分け">
 迷ったら、データの形やユニオン型には `type`、クラスが守るべき約束（「このメソッドを持つこと」）には `interface` を使いましょう。
@@ -123,19 +90,13 @@ console.log(book.title, book.withTax());
 
 `new Book("TypeScript入門", 2000)` と書くと、コンストラクタが呼び出され、引数の値がプロパティに入ります。
 
-### private と readonly
+### private
 
 プロパティの前に `private` を付けると、クラスの外からは読み書きできなくなります。
-`readonly` を付けると、コンストラクタ以外では書き換えられなくなります。
 
 ```ts
 class BankAccount {
-  readonly owner: string;
   private balance: number = 0;
-
-  constructor(owner: string) {
-    this.owner = owner;
-  }
 
   deposit(amount: number): void {
     this.balance += amount;
@@ -146,7 +107,7 @@ class BankAccount {
   }
 }
 
-const account = new BankAccount("佐藤");
+const account = new BankAccount();
 account.deposit(1000);
 console.log(account.getBalance());
 account.balance = 1000000; // エラー：クラスの外から書き換えられない
@@ -205,17 +166,7 @@ for (const s of shapes) {
 
 ## TypeScriptならではのポイント
 
-JavaScriptには interface がないので、「このクラスには `area` メソッドが必要」という約束を、コードで表せません。
-
-```js
-class Triangle {
-  // area を書き忘れた
-}
-const shapes = [new Triangle()];
-shapes[0].area(); // TypeError: shapes[0].area is not a function
-```
-
-TypeScriptでは、`implements` した interface のメソッドを書き忘れると、クラスを書いた時点でエラーになります。
+`implements` した interface のメソッドを書き忘れると、クラスを書いた時点でエラーになります。
 
 ```ts
 interface Shape {

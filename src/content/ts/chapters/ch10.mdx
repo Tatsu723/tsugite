@@ -1,22 +1,6 @@
-## ユニオン型のふりかえり
-
-「型エイリアス」の章の「型演算」で、`string | number` のように型を `|` でつなぐと「どれか1つ」を表せる**ユニオン型**を学びました。
-
-```ts
-function printId(id: string | number): void {
-  console.log(`IDは ${id} です`);
-}
-
-printId(101);
-printId("A-101");
-```
-
-`console.log` で表示するだけなら、文字列でも数値でも問題ありません。
-では、`id` が文字列のときだけ大文字にしたい、数値のときだけ計算したい、という場合はどうすればよいでしょうか。この章では、ユニオン型の値を**型ごとに使い分ける**方法を学びます。
-
 ## 絞り込み（narrowing）
 
-ユニオン型の値は、そのままでは**すべての型に共通する操作**しかできません。
+「型エイリアス」の章で学んだ**ユニオン型**（`string | number` など）の値は、そのままでは**すべての型に共通する操作**しかできません。
 
 ```ts
 function shout(value: string | number): string {
@@ -52,15 +36,6 @@ if 文の外（`return` で抜けたあと）では、残りの `number` 型と�
 このように、条件分岐で型を狭めていくことを**絞り込み**（narrowing）といいます。
 エディタで、それぞれの場所の `value` にマウスを乗せて、型が変わっていることを確かめましょう。
 
-<EvalSteps
-  title="value: string | number が絞り込まれる様子"
-  steps={[
-    { expr: "value: string | number", note: "関数に入った直後" },
-    { expr: "if (typeof value === 'string') { value: string }", note: "if の中では string" },
-    { expr: "（if の外）value: number", note: "string のときは return したので、残りは number" },
-  ]}
-/>
-
 `typeof` で調べられる主な型は、`"string"`、`"number"`、`"boolean"`、`"undefined"`、`"object"`、`"function"` です。
 
 <Quiz
@@ -95,18 +70,6 @@ console.log(price("M"));
 試しに `case "L":` の2行を消すと、戻り値がない場合があるとしてエラーになります。
 
 ## TypeScriptならではのポイント
-
-JavaScriptでは、「文字列が来ると思っていたら数値が来た」というとき、実行して初めてエラーになります。
-
-```js
-function shout(value) {
-  return value.toUpperCase();
-}
-shout("hello"); // OK
-shout(42);      // TypeError: value.toUpperCase is not a function
-```
-
-TypeScriptでは、`string | number` と書いておくことで「数値の場合を考え忘れている」ことを教えてくれます。
 
 <TsPoint>
 ユニオン型は「この値には何通りの可能性があるか」を正直に書く型です。

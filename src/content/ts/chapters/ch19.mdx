@@ -100,7 +100,8 @@ try {
 
 ### 独自のエラークラス
 
-`Error` を `extends` して、エラーの種類ごとにクラスを作ることもできます。
+`class A extends B` と書くと、クラス `B`（**親クラス**）の機能を引き継いだ新しいクラス `A` を作れます。
+これを使って、`Error` をもとに、エラーの種類ごとのクラスを作ることもできます。
 
 ```ts
 class ValidationError extends Error {
