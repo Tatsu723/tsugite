@@ -326,10 +326,12 @@ for (const [chapterId, list] of Object.entries({ ...exercisesByChapter, ...extra
   }
 }
 
-// 「OS」の章のターミナルに入れてあるプログラムが、本文のコードとずれていないか
-const x25 = readFileSync(new URL('../src/content/extra/chapters/x25.mdx', import.meta.url), 'utf8');
+// 「OS」と「入出力とファイル」の章のターミナルに入れてあるプログラムが、本文のコードとずれていないか
+const terminalChapters = ['../src/content/extra/chapters/x25.mdx', '../src/content/ts/chapters/ch23.mdx']
+  .map((p) => readFileSync(new URL(p, import.meta.url), 'utf8'))
+  .join('\n');
 for (const [name, code] of Object.entries(CHAPTER_PROGRAMS)) {
-  if (!x25.includes(`\`\`\`node\n${code}\`\`\``)) {
+  if (!terminalChapters.includes(`\`\`\`node\n${code}\`\`\``)) {
     failures++;
     console.log(`✗ terminalFiles.ts の ${name} が、本文のコードと違います`);
   }
