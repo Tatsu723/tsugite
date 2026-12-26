@@ -1,6 +1,6 @@
 /**
  * 本文の練習用ターミナルに、はじめから入れておくファイル。
- * CHAPTER_PROGRAMS は「OS」の章の本文のコードと同じもの（npm run verify で、ずれていないかを確かめる）。
+ * CHAPTER_PROGRAMS は「入出力とファイル」の章（count-lines.ts だけは「OS」の章）の本文のコードと同じもの（npm run verify で、ずれていないかを確かめる）。
  */
 import type { Files } from '../types';
 
@@ -170,7 +170,7 @@ export const NODE_FILES: Files = {
   ...pick('sum.ts', 'grep-lines.ts', 'ask.ts', 'files.ts', 'errors.ts', 'settings.ts', 'count-big.ts'),
   'access.log': ACCESS_LOG,
   'settings.json': '{\n  "theme": "dark",\n  "fontSize": 16\n}\n',
-  'package.json': '{\n  "name": "os-practice",\n  "type": "module"\n}\n',
+  'package.json': '{\n  "name": "io-practice",\n  "type": "module"\n}\n',
 };
 
 const CONFIG = 'git config --global user.name "Sato Taro"; git config --global user.email "sato@example.com"';
