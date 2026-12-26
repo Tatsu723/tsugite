@@ -42,7 +42,7 @@ console.log(a, b);
 
 ## タグで絞り込む
 
-タグを調べると、TypeScriptはそれがどの型なのかを判断して、**絞り込み**をしてくれます。
+`kind` を switch 文や if 文で調べると、TypeScriptはそれがどの型なのかを判断して、**絞り込み**をしてくれます。
 
 ```ts
 type Circle = { kind: "circle"; radius: number };
@@ -50,48 +50,27 @@ type Rect = { kind: "rect"; width: number; height: number };
 type Shape = Circle | Rect;
 
 function area(shape: Shape): number {
-  if (shape.kind === "circle") {
-    // ここでは shape は Circle（Math.PI は円周率）
-    return Math.PI * shape.radius ** 2;
+  switch (shape.kind) {
+    case "circle":
+      // ここでは shape は Circle（Math.PI は円周率）
+      return Math.PI * shape.radius ** 2;
+    case "rect":
+      // ここでは shape は Rect
+      return shape.width * shape.height;
   }
-  // ここでは shape は Rect
-  return shape.width * shape.height;
 }
 
 console.log(area({ kind: "circle", radius: 1 }));
 console.log(area({ kind: "rect", width: 3, height: 4 }));
 ```
 
-if 文の中で `shape.width` と書こうとすると、`Circle` には `width` がないのでエラーになります。
-種類ごとに、**その種類にあるプロパティだけ**を使えるのです。
-
-switch 文でも同じように絞り込めます。種類が多いときは switch 文のほうが読みやすくなります。
-
-```ts
-type Shape =
-  | { kind: "circle"; radius: number }
-  | { kind: "rect"; width: number; height: number }
-  | { kind: "square"; size: number };
-
-function describe(shape: Shape): string {
-  switch (shape.kind) {
-    case "circle":
-      return `半径${shape.radius}の円`;
-    case "rect":
-      return `${shape.width}×${shape.height}の長方形`;
-    case "square":
-      return `一辺${shape.size}の正方形`;
-  }
-}
-
-console.log(describe({ kind: "square", size: 2 }));
-```
+種類ごとに、**その種類にあるプロパティだけ**を使えます。
 
 <Quiz
-  q="上の describe 関数の case 'rect': の中で、shape.size と書くとどうなる？"
-  choices={["型エラーになる", "undefined になる", "正方形の size が使える"]}
+  q="上の area 関数の case 'rect': の中で、shape.radius と書くとどうなる？"
+  choices={["型エラーになる", "undefined になる", "円の radius が使える"]}
   answer={0}
-  explain="case 'rect' の中では shape は { kind: 'rect'; width; height } に絞り込まれているので、size はありません。"
+  explain="case 'rect' の中では shape は Rect に絞り込まれているので、radius はありません。"
 />
 
 ## never を使った網羅性チェック
@@ -99,36 +78,14 @@ console.log(describe({ kind: "square", size: 2 }));
 あとから新しい種類（たとえば三角形）を追加したとき、それを処理するコードを書き忘れないようにしたいところです。
 そのために使うのが **`never` 型**です。`never` は「ありえない」ことを表す、値が1つも入らない型です。
 
-```ts
-type Shape =
-  | { kind: "circle"; radius: number }
-  | { kind: "rect"; width: number; height: number };
-
-function area(shape: Shape): number {
-  switch (shape.kind) {
-    case "circle":
-      return Math.PI * shape.radius ** 2;
-    case "rect":
-      return shape.width * shape.height;
-    default: {
-      // すべての case を書いていれば、ここに来る shape は never 型
-      const unreachable: never = shape;
-      throw new Error(`未対応の図形: ${unreachable}`);
-    }
-  }
-}
-
-console.log(area({ kind: "rect", width: 2, height: 5 }));
-```
-
-すべての種類を case で処理していると、`default` に来る `shape` の型は `never`（ありえない）になります。
-では、`Shape` に三角形を追加してみましょう。`area` 関数は変えずに、`Shape` に1行足しただけのコードです。
+switch 文の `default` で、残った値を `never` 型の変数に入れておきます。すべての種類を case で処理していれば、`default` に来る値は「ありえない」ので、エラーにはなりません。
+では、`Shape` に三角形を足して、`area` に case を書き忘れるとどうなるでしょうか。
 
 ```ts
 type Shape =
   | { kind: "circle"; radius: number }
   | { kind: "rect"; width: number; height: number }
-  | { kind: "triangle"; base: number; height: number }; // 追加
+  | { kind: "triangle"; base: number; height: number }; // 追加した種類
 
 function area(shape: Shape): number {
   switch (shape.kind) {
@@ -137,6 +94,7 @@ function area(shape: Shape): number {
     case "rect":
       return shape.width * shape.height;
     default: {
+      // case がそろっていれば、ここに来る shape は never 型
       const unreachable: never = shape;
       throw new Error(`未対応の図形: ${unreachable}`);
     }
@@ -149,7 +107,7 @@ Type '{ kind: "triangle"; base: number; height: number; }' is not assignable to 
 ```
 
 三角形の case がないので、`default` に三角形が来る可能性が生まれ、`never` に入れられずにエラーになります。
-「新しい種類を追加したのに、処理を書き忘れている場所」を、TypeScriptがすべて教えてくれるのです。
+これで、種類を追加したのに処理を書き忘れている場所を、TypeScriptが教えてくれます。
 
 <Hint title="throw について">
 `throw new Error(...)` はエラーを起こしてプログラムを止める命令です。「エラー処理」の章でくわしく学びます。
@@ -186,37 +144,8 @@ console.log(render({ status: "error", message: "通信に失敗しました" }))
 
 ## TypeScriptならではのポイント
 
-JavaScriptでは、種類を表す文字列を打ち間違えたり、新しい種類の処理を書き忘れたりしても、黙って `undefined` が返ってきます。
-
-```js
-function area(shape) {
-  switch (shape.kind) {
-    case "circle": return Math.PI * shape.radius ** 2;
-    case "rectangle": return shape.width * shape.height; // "rect" の打ち間違い
-  }
-}
-console.log(area({ kind: "rect", width: 3, height: 4 })); // undefined
-```
-
-TypeScriptでは、`case "rectangle":` と書いた時点で「`Shape` の `kind` に `"rectangle"` はない」とエラーになります。
-
-```ts
-type Shape =
-  | { kind: "circle"; radius: number }
-  | { kind: "rect"; width: number; height: number };
-
-function area(shape: Shape): number {
-  switch (shape.kind) {
-    case "circle":
-      return Math.PI * shape.radius ** 2;
-    case "rectangle":
-      return shape.width * shape.height;
-  }
-}
-```
-
 <TsPoint>
 判別可能なユニオンは「ありえない状態を、そもそも作れないようにする」型の設計方法です。
-`never` による網羅性チェックと組み合わせると、種類が増えても処理の漏れを型が見つけてくれます。
+`case "rectangle":` のようなタグの打ち間違いも、`never` を使えば処理の漏れも、型が見つけてくれます。
 この考え方は、周辺知識編の Rust の `enum` にもそのままつながります。
 </TsPoint>

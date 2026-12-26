@@ -1,18 +1,15 @@
-"""コンパイラ・リンカ・Git の仕組み・MCP のやり取りなど、原理の説明に使う図（2026-12 追加分）。
-ch14-memory-layout だけは TypeScript編の図なので、src/content/ts/figures に書き出す。"""
-import base
+"""コンパイラ・リンカ・Git の仕組み・MCP のやり取りなど、原理の説明に使う図（2026-12 追加分）。"""
 from base import *
 
 ORANGE = '#c27400'
-TS_OUT = base.OUT.parents[1] / 'ts/figures'
 
 
 def box(inner, cls='card', style=''):
     return f'<div class="{cls}" style="{style}">{inner}</div>'
 
 
-# ---------- ch14 値と参照（TypeScript編） ----------
-@fig('ch14-memory-layout', 1100)
+# ---------- x21 オブジェクトとメモリ ----------
+@fig('x21-memory-layout', 1100)
 def _():
     rows = [('1000', 'a', '<span class="n">10</span>', '数そのもの（8 バイト）'),
             ('1008', 'original', f'<span style="color:{BLUE}" class="b">5000</span>', '本体の番地'),
@@ -232,11 +229,4 @@ def _():
 
 if __name__ == '__main__':
     names = sys.argv[1:] or None
-    # ch14 だけ TypeScript編の図のフォルダに書き出す
-    ts_names = [n for n in (names or FIGS) if n.startswith('ch')]
-    other = [n for n in (names or FIGS) if not n.startswith('ch')]
-    if other:
-        render(other)
-    if ts_names:
-        base.OUT = TS_OUT
-        render(ts_names)
+    render(names or FIGS)

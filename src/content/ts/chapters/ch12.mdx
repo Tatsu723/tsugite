@@ -35,18 +35,6 @@ console.log(labels);
 console.log(prices); // 元の配列は変わらない
 ```
 
-for 文で書くと、次のようになります。`map` のほうが「何をしたいか」がはっきり読み取れます。
-
-```ts
-const prices: number[] = [100, 250, 380];
-
-const labels: string[] = [];
-for (const price of prices) {
-  labels.push(`${price}円`);
-}
-console.log(labels);
-```
-
 ## filter：条件に合う要素だけを残す
 
 `filter` は、コールバック関数が `true` を返した要素だけを集めた新しい配列を作ります。
@@ -76,7 +64,7 @@ console.log(users.find((user) => user.id === 99));
 ```
 
 `found` にマウスを乗せると、型が `User | undefined` になっています。見つからない可能性があるからです。
-使うときは「null と undefined」の章で学んだ `?.` や `??` を組み合わせます。
+そのまま `found.name` と書くと型エラーになるので、「null と undefined」の章で学んだ `?.` や `??` を組み合わせます。
 
 ```ts
 type User = { id: number; name: string };
@@ -144,40 +132,7 @@ console.log(names);
   explain="filter で偶数の [2, 4] が残り、map で10倍されて [20, 40] になります。"
 />
 
-## コールバックの型
-
-`map` などのメソッドに渡すコールバックの型は、配列の型から自動で決まります。
-そのため、要素の型にない操作をするとエラーになります。
-
-```ts
-const prices: number[] = [100, 250, 380];
-const upper = prices.map((price) => price.toUpperCase());
-```
-
-```error
-Property 'toUpperCase' does not exist on type 'number'.
-```
-
-`map` で作った配列を違う型の変数に入れようとしても、同じように止めてくれます。
-
 ## TypeScriptならではのポイント
-
-JavaScriptでは、`find` の結果が `undefined` になる場合を忘れて、実行時エラーになることがよくあります。
-
-```js
-const users = [{ id: 1, name: "佐藤" }];
-const user = users.find((u) => u.id === 2);
-console.log(user.name); // TypeError: Cannot read properties of undefined
-```
-
-TypeScriptでは、`find` の戻り値の型が `User | undefined` なので、そのまま `.name` を読もうとするとエラーになります。
-
-```ts
-type User = { id: number; name: string };
-const users: User[] = [{ id: 1, name: "佐藤" }];
-const user = users.find((u) => u.id === 2);
-console.log(user.name);
-```
 
 <TsPoint>
 `map` / `filter` / `find` / `reduce` は、どれも「どんな型の値を返すか」がはっきり決まっています。

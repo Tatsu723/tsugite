@@ -28,24 +28,8 @@ console.log(selected);
 
 ## 値がないかもしれないことを型で表す
 
-TypeScriptでは、`null` や `undefined` になるかもしれない値を、ユニオン型で表します。
-
-```ts
-let nickname: string | undefined;
-let selectedId: number | null = null;
-```
-
-ふつうの `string` 型の変数には、`null` や `undefined` を入れられません。
-
-```ts
-let userName: string = null;
-```
-
-```error
-Type 'null' is not assignable to type 'string'.
-```
-
-逆に、`string | null` の値は、そのまま `string` として使えません。
+`null` や `undefined` になるかもしれない値は、`string | null` のように**ユニオン型**で表します。
+ふつうの `string` 型の変数には、`null` や `undefined` を入れられません。逆に、`string | null` の値も、そのままでは `string` として使えません。
 
 ```ts
 function greet(name: string | null): string {
@@ -137,27 +121,8 @@ console.log(volume ?? 50); // 0
 
 ## TypeScriptならではのポイント
 
-JavaScriptで最もよく見るエラーの1つが、`undefined` のプロパティを読もうとしたときのエラーです。
-
-```js
-const user = { name: "鈴木" };
-console.log(user.profile.bio);
-// TypeError: Cannot read properties of undefined (reading 'bio')
-```
-
-TypeScriptは、「`profile` はないかもしれない」ことを型で知っているので、書いた時点で止めてくれます。
-
-```ts
-type User = { name: string; profile?: { bio: string } };
-const user: User = { name: "鈴木" };
-console.log(user.profile.bio);
-```
-
-```error
-'user.profile' is possibly 'undefined'.
-```
-
 <TsPoint>
-「値がないかもしれない」ことを型に書いておけば、その場合の処理を書き忘れることがなくなります。
+JavaScriptで最もよく見るエラーの1つが、`undefined` のプロパティを読もうとしたときの実行時エラーです。
+「値がないかもしれない」ことを型に書いておけば、書いた時点で止めてくれるので、その場合の処理を書き忘れることがなくなります。
 `?.` と `??` は、TypeScriptのこのチェックと組み合わせて使うことで、本当の力を発揮します。
 </TsPoint>

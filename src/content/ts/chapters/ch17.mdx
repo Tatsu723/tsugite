@@ -15,20 +15,7 @@ console.log(value.foo.bar); // 型エラーにならない。実行すると落�
 `value.foo.bar` は実行時エラーになりますが、`any` なので書いた時点では何も言われません。
 `any` は、TypeScriptの型チェックに**穴をあける**型なのです。
 
-### any は広がる
-
-`any` のこわいところは、`any` の値から作った値もまた `any` になり、型チェックのない範囲がどんどん広がっていくことです。
-
-```ts
-function parse(text: string): any {
-  return JSON.parse(text);
-}
-
-const data = parse('{"name":"佐藤"}');
-const userName = data.nmae; // つづりを間違えても気づけない
-const upper = userName.toUpperCase(); // userName も any になっている
-console.log(upper);
-```
+さらに、`any` の値から作った値もまた `any` になります。1か所で使うと、型チェックのない範囲がどんどん広がっていきます。
 
 <Warning title="any は最後の手段">
 `any` を使うと、TypeScriptを使っている意味がなくなってしまいます。
@@ -141,9 +128,6 @@ const preview: TodoPreview = { id: 1, title: "買い物" };
 type NewTodo = Omit<Todo, "id">;
 const draft: NewTodo = { title: "掃除", done: false };
 
-// Readonly<T>：すべてのプロパティを readonly にする
-type FrozenTodo = Readonly<Todo>;
-
 // Record<K, V>：キーと値の型を指定したオブジェクト
 const counts: Record<string, number> = { apple: 3, orange: 5 };
 
@@ -174,24 +158,8 @@ console.log(updateTodo(todo, { title: "夕飯の買い物" }));
 
 ## TypeScriptならではのポイント
 
-`any` や `as` は、TypeScriptの型チェックを**自分の手で無効にする**書き方です。
-型エラーが消えても、バグが消えたわけではありません。
-
-```ts
-// as で型エラーを「黙らせた」例
-const input: unknown = "abc";
-const doubled = (input as number) * 2;
-console.log(doubled); // NaN：型エラーは消えたが、バグは残ったまま
-
-// 絞り込みで正しく扱う例
-if (typeof input === "number") {
-  console.log(input * 2);
-} else {
-  console.log("数値ではありません");
-}
-```
-
 <TsPoint>
-型エラーは「ここが危ないよ」というサインです。`any` や `as` で消すのではなく、`unknown` と絞り込み、Utility Types を使って
+型エラーは「ここが危ないよ」というサインです。`any` や `as` で型エラーが消えても、バグが消えたわけではありません。
+`any` や `as` で消すのではなく、`unknown` と絞り込み、Utility Types を使って
 **本当に正しい型**を付けましょう。それが、TypeScriptの力を最大限に引き出すコツです。
 </TsPoint>
