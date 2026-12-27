@@ -22,6 +22,7 @@ import ch20 from './ch20';
 import ch21 from './ch21';
 import ch22 from './ch22';
 import ch23 from './ch23';
+import ch24 from './ch24';
 
 /** 章の ID → その章の演習問題（「プログラミングとTypeScript」の章は演習問題なし） */
 export const exercisesByChapter: Record<string, Exercise[]> = {
@@ -48,4 +49,5 @@ export const exercisesByChapter: Record<string, Exercise[]> = {
   ch21,
   ch22,
   ch23,
+  ch24,
 };

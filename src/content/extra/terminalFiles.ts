@@ -133,6 +133,23 @@ let lines = 0;
 for await (const _line of rl) lines++;
 console.log(\`\${lines} 行\`);
 `,
+  'number-lines.ts': `// number-lines.ts：行番号を付ける。入力元と出力先を引数で選べる
+import { createReadStream, createWriteStream } from "node:fs";
+import { createInterface } from "node:readline";
+import type { Readable, Writable } from "node:stream";
+
+const [inputPath, outputPath] = process.argv.slice(2);
+// 引数があればファイル、なければ標準入出力を使う
+const input: Readable = inputPath === undefined ? process.stdin : createReadStream(inputPath, "utf8");
+const output: Writable = outputPath === undefined ? process.stdout : createWriteStream(outputPath, "utf8");
+
+let count = 0;
+for await (const line of createInterface({ input })) {
+  count++;
+  output.write(\`\${count}: \${line}\\n\`);
+}
+console.error(\`\${count} 行を処理しました\`);
+`,
 };
 
 export const ACCESS_LOG = `203.0.113.5 GET /index.html 200 1520
@@ -167,7 +184,7 @@ console.log(\`売上の合計：\${total}円\`); // 標準出力
 export const STREAM_FILES: Files = { ...pick('count-lines.ts'), 'report.ts': REPORT_TS, 'memo.txt': MEMO, 'access.log': ACCESS_LOG };
 
 export const NODE_FILES: Files = {
-  ...pick('sum.ts', 'grep-lines.ts', 'ask.ts', 'files.ts', 'errors.ts', 'settings.ts', 'count-big.ts'),
+  ...pick('sum.ts', 'grep-lines.ts', 'ask.ts', 'files.ts', 'errors.ts', 'settings.ts', 'count-big.ts', 'number-lines.ts'),
   'access.log': ACCESS_LOG,
   'settings.json': '{\n  "theme": "dark",\n  "fontSize": 16\n}\n',
   'package.json': '{\n  "name": "io-practice",\n  "type": "module"\n}\n',

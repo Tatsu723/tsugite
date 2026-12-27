@@ -2,6 +2,72 @@ import type { Exercise } from '../../types';
 
 const exercises: Exercise[] = [
   {
+    id: 'ch23-output-file',
+    title: '結果の書き出し先を選べるようにする',
+    kind: 'app',
+    libs: ['node'],
+    prompt: `
+金額が1行に1つずつ書かれたファイルを読んで、合計を出すコマンド \`total.ts\` を作りましょう。
+
+\`\`\`
+$ node total.ts sales.txt
+合計：730円
+$ node total.ts sales.txt result.txt
+$ cat result.txt
+合計：730円
+\`\`\`
+
+- 1つめの引数は、読み込むファイル
+- 2つめの引数があれば、結果を画面に出さず、そのファイルに書く。なければ標準出力に書く
+- 空の行は無視する
+
+採点では、ブラウザの中に用意した模擬の Node.js で実行した結果を確かめます。
+`,
+    initial: { 'total.ts': `// total.ts：金額の合計を出す
+import { readFile, writeFile } from "node:fs/promises";
+
+const [inputPath, outputPath] = process.argv.slice(2);
+const content = await readFile(inputPath, "utf8");
+
+// TODO：合計を計算して、標準出力かファイルに書く` },
+    solution: { 'total.ts': `// total.ts：金額の合計を出す
+import { readFile, writeFile } from "node:fs/promises";
+
+const [inputPath, outputPath] = process.argv.slice(2);
+const content = await readFile(inputPath, "utf8");
+
+const total = content
+  .split("\\n")
+  .filter((line) => line.trim() !== "")
+  .reduce((sum, line) => sum + Number(line), 0);
+const result = \`合計：\${total}円\`;
+
+if (outputPath === undefined) {
+  console.log(result);
+} else {
+  await writeFile(outputPath, result + "\\n", "utf8");
+}` },
+    harness: `
+import { run, reset, files } from "@test/node";
+
+async function total(text, ...args) {
+  reset();
+  files.set("/home/you/sales.txt", text);
+  const r = await run(console, "total.ts", "sales.txt", ...args);
+  return { 標準出力: r.stdout, ファイル: (files.get("/home/you/result.txt") ?? "なし").trimEnd() };
+}
+`,
+    tests: [
+      { label: 'node total.ts sales.txt', expr: 'total("100\\n250\\n380\\n")', expected: '{ 標準出力: "合計：730円", ファイル: "なし" }' },
+      { label: 'node total.ts sales.txt result.txt', expr: 'total("100\\n250\\n380\\n", "result.txt")', expected: '{ 標準出力: "", ファイル: "合計：730円" }' },
+      { label: '空の行があるとき', expr: 'total("500\\n\\n20\\n\\n")', expected: '{ 標準出力: "合計：520円", ファイル: "なし" }' },
+    ],
+    hints: [
+      '`content.split("\\n")` で行に分け、`filter` で空の行を除き、`Number` で数に変えて合計します。',
+      '`outputPath === undefined` なら `console.log`、そうでなければ `writeFile` で書きます。',
+    ],
+  },
+  {
     // もとは周辺知識編の「OS」の章の問題。解いた記録を引き継ぐため、ID は変えない
     id: 'x25-todo-command',
     title: 'ファイルに保存する ToDo コマンド',

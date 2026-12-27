@@ -9,6 +9,26 @@ export type LogLine = { level: LogLevel; text: string };
  * タイマーや通信の「残り件数」を数えておき、すべて終わったら実行完了とみなす。
  * Web Worker（ブラウザ）と検証スクリプト（Node.js）の両方から使う。
  */
+/** 読み取り中のボディ（request.json() や res.text() など）の数。ブラウザでは少し時間がかかるので、終わるまで待つ */
+let readingBodies = 0;
+let trackingBodies = false;
+
+function trackBodies() {
+  if (trackingBodies || typeof Request === 'undefined') return;
+  trackingBodies = true;
+  for (const proto of [Request.prototype, Response.prototype] as unknown as Record<string, (this: unknown) => Promise<unknown>>[]) {
+    for (const name of ['json', 'text', 'arrayBuffer', 'blob', 'formData']) {
+      const original = proto[name];
+      proto[name] = function () {
+        readingBodies++;
+        return original.call(this).finally(() => {
+          readingBodies--;
+        });
+      };
+    }
+  }
+}
+
 export function createSandbox(emit: (line: LogLine) => void, onUncaught: (err: unknown) => void) {
   const realSetTimeout = globalThis.setTimeout.bind(globalThis);
   const realClearTimeout = globalThis.clearTimeout.bind(globalThis);
@@ -21,6 +41,8 @@ export function createSandbox(emit: (line: LogLine) => void, onUncaught: (err: u
   const intervals = new Set<unknown>();
 
   const wait = (ms: number) => new Promise<void>((resolve) => realSetTimeout(resolve, ms));
+
+  trackBodies();
 
   const guard =
     (fn: (...args: unknown[]) => unknown) =>
@@ -92,8 +114,9 @@ export function createSandbox(emit: (line: LogLine) => void, onUncaught: (err: u
   async function waitIdle() {
     let idleTicks = 0;
     while (idleTicks < 3) {
-      await wait(pending > 0 ? 5 : 0);
-      idleTicks = pending === 0 ? idleTicks + 1 : 0;
+      const busy = () => pending + readingBodies > 0;
+      await wait(busy() ? 5 : 0);
+      idleTicks = !busy() ? idleTicks + 1 : 0;
     }
   }
 

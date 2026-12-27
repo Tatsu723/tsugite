@@ -266,6 +266,48 @@ console.log(`${lines} 行`);
 `createInterface` に渡しているものが、「1行ずつ読む」の例では `process.stdin`、ここではファイルのストリームになっただけです。
 標準入力も、ファイルも、同じ「ストリーム」として同じ書き方で読めます。その理由は、周辺知識編の「OS」の章で説明しています。
 
+## 読み書きする相手を選ぶ
+
+標準入出力のつなぎ先は、`<` や `>` で**プログラムを動かす人**が決めるものでした。
+プログラムの側で相手を決めたいときは、読み書きする先のストリームを自分で用意します。
+
+- 読む：`createReadStream(パス, "utf8")`
+- 書く：`createWriteStream(パス, "utf8")`。`write` で少しずつ書ける（はじめに中身は空になる。最後に足すなら、`"utf8"` の代わりに `{ flags: "a" }` を渡す）
+
+```node
+// number-lines.ts：行番号を付ける。入力元と出力先を引数で選べる
+import { createReadStream, createWriteStream } from "node:fs";
+import { createInterface } from "node:readline";
+import type { Readable, Writable } from "node:stream";
+
+const [inputPath, outputPath] = process.argv.slice(2);
+// 引数があればファイル、なければ標準入出力を使う
+const input: Readable = inputPath === undefined ? process.stdin : createReadStream(inputPath, "utf8");
+const output: Writable = outputPath === undefined ? process.stdout : createWriteStream(outputPath, "utf8");
+
+let count = 0;
+for await (const line of createInterface({ input })) {
+  count++;
+  output.write(`${count}: ${line}\n`);
+}
+console.error(`${count} 行を処理しました`);
+```
+
+```bash
+$ node number-lines.ts access.log numbered.log   # ファイルから読んで、ファイルに書く
+8 行を処理しました
+$ node number-lines.ts access.log                # 出力先を省くと、標準出力に書く
+$ echo "りんご" | node number-lines.ts           # どちらも省くと、標準入力から標準出力へ
+1: りんご
+1 行を処理しました
+```
+
+- `Readable` は「読み取れるもの」、`Writable` は「書き込めるもの」の型です。標準入出力もファイルも、この型の値として扱えます
+- そのため、相手を選ぶのは最初の2行だけで、**そのあとの処理は1つ**で済みます
+
+出力先を自分で用意すれば、「結果は `result.txt`、記録は `log.txt`」のように、いくつもの相手に書き分けることもできます。
+通信の相手も同じ考え方で扱えます。Node.js では、ネットワークの接続もストリームとして読み書きします。
+
 <Quiz
   q='readFile("data/memo.txt", "utf8") がうまくいくかどうかは、何によって変わるでしょう？'
   choices={["コマンドを実行したときのカレントディレクトリ", "TypeScript のファイルが置いてある場所", "パソコンの OS の種類だけ"]}
@@ -278,5 +320,4 @@ console.log(`${lines} 行`);
 <TsPoint>
 標準入力、コマンドの引数、ファイルの中身は、どれもプログラムの**外から**来るデータです。型を書いても、中身がその通りだとは限りません。
 `unknown` で受け取り、絞り込みや Zod で確かめてから使えば、その先は型を信じて書けます。
-これで TypeScript編は終わりです。周辺知識編では、ここまでの知識を使って、本物の Webアプリを作っていきます。
 </TsPoint>

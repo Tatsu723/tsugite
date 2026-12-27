@@ -1,0 +1,153 @@
+「非同期処理」の章では、`fetch` で API にリクエストを**送り**ました。この章では反対に、届いたリクエストを**受け取って、返事をする側**を書きます。
+Web アプリのサーバーがしているのは、この仕事です。
+
+## リクエストとレスポンス
+
+お願いを送る側を**クライアント**、応える側を**サーバー**といいます。お願いが**リクエスト**、返事が**レスポンス**で、このやり取りの決まりが **HTTP** です。
+
+リクエストには、主に次のものが入っています。
+
+- **メソッド**：何をしたいか。`GET`（取得する）、`POST`（作成する）など
+- **URL**：何に対してか。`https://api.example.com/todos?done=true` のうち、`/todos` を**パス**、`?done=true` を**クエリ**という
+- **ボディ**：送りたいデータ。`POST` などで使う
+
+レスポンスには、うまくいったかを表す**ステータスコード**と、返すデータの**ボディ**が入っています。
+
+- `200`：成功　`201`：作成できた
+- `400`：リクエストがおかしい　`404`：見つからない　`500`：サーバーの側で失敗した
+
+## サーバーの中身は関数
+
+サーバーの仕事は、「**リクエストを受け取って、レスポンスを返す関数**」として書けます。
+どちらの型も、はじめから用意されています。`Request` と、`fetch` の結果でも使った `Response` です。
+
+```ts
+function handle(request: Request): Response {
+  return new Response("こんにちは！");
+}
+
+async function main(): Promise<void> {
+  // 練習用に、リクエストを自分で作って渡してみる
+  const res = handle(new Request("https://api.example.com/hello"));
+  console.log(res.status);
+  console.log(await res.text());
+}
+
+main();
+```
+
+- `new Response(ボディ, { status: 404 })` のように、2つめの引数でステータスコードを指定できます。省略すると `200` です。
+- 本物のサーバーでは、リクエストが届くたびに `handle` が呼ばれます。ここでは `new Request(...)` で作ったリクエストを渡して試しています。通信はしていません。
+
+## メソッドとパスで振り分ける
+
+どんなお願いかは、メソッドとパスでわかります。それを見て、する仕事を選びます。これを**ルーティング**といいます。
+
+```ts
+type Todo = { id: number; title: string; done: boolean };
+const todos: Todo[] = [
+  { id: 1, title: "牛乳を買う", done: true },
+  { id: 2, title: "レポートを書く", done: false },
+];
+
+function handle(request: Request): Response {
+  const url = new URL(request.url); // URL を、パスやクエリに分ける
+
+  if (request.method === "GET" && url.pathname === "/todos") {
+    const done = url.searchParams.get("done"); // string | null
+    const result = done === null ? todos : todos.filter((t) => String(t.done) === done);
+    return Response.json(result);
+  }
+  return Response.json({ error: "見つかりません" }, { status: 404 });
+}
+
+async function show(url: string): Promise<void> {
+  const res = handle(new Request(url));
+  console.log(res.status, await res.json());
+}
+
+async function main(): Promise<void> {
+  await show("https://api.example.com/todos");
+  await show("https://api.example.com/todos?done=true");
+  await show("https://api.example.com/users");
+}
+
+main();
+```
+
+- `url.searchParams.get("done")` でクエリの値を取り出します。値はいつも文字列で、付いていなければ `null` です。
+- `Response.json(値)` は、値を JSON にしたレスポンスを作ります。
+- どれにも当てはまらないときは、最後に `404` を返します。
+
+<Quiz
+  q="/items?page=2 というリクエストで、url.searchParams.get('page') の値は何でしょう？"
+  choices={["文字列の \"2\"", "数値の 2", "null"]}
+  answer={0}
+  explain="URL は文字列なので、クエリの値もいつも文字列です。数として使うなら Number で変換し、変換できたかを確かめます。"
+/>
+
+## ボディを確かめてから使う
+
+`POST` のボディは `await request.json()` で読みます。中に何が入っているかは、**送った人しだい**です。`unknown` で受け取り、思った形かどうかを確かめてから使います。
+
+```ts
+type Todo = { id: number; title: string; done: boolean };
+const todos: Todo[] = [];
+
+async function createTodo(request: Request): Promise<Response> {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "JSON ではありません" }, { status: 400 });
+  }
+
+  if (typeof body !== "object" || body === null || !("title" in body) || typeof body.title !== "string") {
+    return Response.json({ error: "title が必要です" }, { status: 400 });
+  }
+  // ここでは body.title は string
+  const todo: Todo = { id: todos.length + 1, title: body.title, done: false };
+  todos.push(todo);
+  return Response.json(todo, { status: 201 });
+}
+
+async function post(body: string): Promise<void> {
+  const res = await createTodo(new Request("https://api.example.com/todos", { method: "POST", body }));
+  console.log(res.status, await res.json());
+}
+
+async function main(): Promise<void> {
+  await post('{"title":"牛乳を買う"}');
+  await post('{"title":123}');
+  await post("こんにちは");
+}
+
+main();
+```
+
+ボディを読むのは「待つ」仕事なので、関数は `Promise<Response>` を返します。
+間違ったデータが届くのは、サーバーにとって**普通に起こること**です。例外で止まらずに、`400` を返して「何がおかしいか」を伝えます。
+
+<Hint title="Zod を使うと">
+確かめる項目が増えると、条件式はすぐに長くなります。「入出力とファイル」の章で使った Zod なら、スキーマの `safeParse(body)` で、合っているかどうかを判別可能なユニオンとして受け取れます。
+</Hint>
+
+## 本物のサーバーにするには
+
+インターネットからのリクエストを受け付けて `handle` に渡す部分は、ランタイムが引き受けます。
+たとえば、周辺知識編で使う Cloudflare Workers では、次のように関数を渡すだけです。
+
+```text
+export default { fetch: handle };
+```
+
+パスが増えると、`if` で振り分けるのは大変になります。そこで実際の開発では、振り分けやボディの確認を短く書ける **Hono** のようなフレームワークを使います。
+中でしていることは、この章で書いたものと同じです。周辺知識編の「バックエンド」の章で学びます。
+
+## TypeScriptならではのポイント
+
+<TsPoint>
+戻り値の型を `Response` や `Promise<Response>` と書いておくと、返事を返し忘れた分岐を型エラーで見つけられます。
+一方で、届いたデータの中身は型では守れません。**外から来たデータは `unknown` で受けて確かめる**ところまでが、サーバーの仕事です。
+これで TypeScript編は終わりです。周辺知識編では、ここまでの知識を使って、本物の Webアプリを作っていきます。
+</TsPoint>
