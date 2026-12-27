@@ -5,6 +5,7 @@ import type { Files } from '../content/types';
 import { monaco } from '../runtime/monaco';
 import type { NamedModel } from '../runtime/session';
 import { useTheme } from '../theme/store';
+import { Highlight, langOf } from './highlight';
 
 type Props = {
   /** モデルの URI の土台。問題ごとに一意にする（例: file:///exercises/ch07-1/） */
@@ -117,10 +118,16 @@ export function CodeEditor({ basePath, files, support, onChange, onReady, readOn
               overviewRulerLanes: 0,
               scrollbar: { alwaysConsumeMouseWheel: false },
             }}
-            loading={<pre className="editor-placeholder">{initialFiles.current[current.name]}</pre>}
+            loading={
+              <pre className="editor-placeholder">
+                <Highlight code={initialFiles.current[current.name] ?? ''} lang={langOf(current.name)} />
+              </pre>
+            }
           />
         ) : (
-          <pre className="editor-placeholder">{Object.values(initialFiles.current)[0]}</pre>
+          <pre className="editor-placeholder">
+            <Highlight code={Object.values(initialFiles.current)[0]} lang={langOf(Object.keys(initialFiles.current)[0])} />
+          </pre>
         )}
       </div>
     </div>

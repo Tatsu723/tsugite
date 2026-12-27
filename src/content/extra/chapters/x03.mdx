@@ -76,14 +76,14 @@ $ npm install -D vitest
 
 テストするファイル `price.ts` と、テストファイル `price.test.ts` を用意します。
 
-```text
+```tsx
 // price.ts
 export function withTax(price: number): number {
   return Math.floor(price * 1.1);
 }
 ```
 
-```text
+```tsx
 // price.test.ts
 import { describe, expect, test } from "vitest";
 import { withTax } from "./price";

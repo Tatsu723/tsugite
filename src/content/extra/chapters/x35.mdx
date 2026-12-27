@@ -110,7 +110,7 @@ tsc も、TypeScript を読み取って型を確かめ、JavaScript に翻訳す
 **アセンブラ**は、アセンブリ言語の命令を、CPU が読める機械語の**数値**に置きかえます。アセンブリ言語の命令と機械語は、ほぼ **1 対 1** に対応しています。
 できあがったファイル（`.o`）を**オブジェクトファイル**といいます。`objdump -d` で中身を見ると、左が番地、真ん中が機械語（16進数のバイト）、右がそれに対応するアセンブリ言語です。
 
-```text
+```bash
 $ objdump -d math.o
 0000000000000000 <add>:
    0:	55                   	push   %rbp
@@ -131,7 +131,7 @@ $ objdump -d math.o
 ところが、main.o には困ったことがあります。main.c の中で呼んでいる `add` は math.c にあり、`printf` は C の標準ライブラリにあるので、main.o を作る時点では**どこにあるかわからない**のです。
 アセンブラは、その場所を**空けておき**、「ここには add の番地を入れること」というメモ（**再配置情報**）を残します。
 
-```text
+```bash
 $ objdump -dr main.o
   12:	e8 00 00 00 00       	call   ...       ; e8 は「呼び出し」。行き先はまだ 00 00 00 00
 			13: R_X86_64_PLT32	add-0x4          ; ← 「13番地に add の場所を入れて」というメモ
@@ -157,7 +157,7 @@ $ nm main.o                 $ nm math.o
 
 <Figure src={figLinker} alt="リンカの仕事。main.o は main を定義していて、add と printf を使っているが見つかっていない（U）。math.o は add を定義している（T）。リンカは2つを並べて、main を 0x1149 番地、add を 0x1182 番地に置き、main の中の call add の空欄に add の番地を書き込む。printf は C の標準ライブラリ libc にあり、実行するときに OS がつなぐ（動的リンク）" width={1160} height={570} />
 
-```text
+```bash
 $ nm app | grep -E " (main|add)$"
 0000000000001149 T main
 0000000000001182 T add
@@ -165,7 +165,7 @@ $ nm app | grep -E " (main|add)$"
 
 つなぐ相手が見つからないと、**リンクエラー**になります。math.o を渡し忘れると、次のように表示されます。
 
-```text
+```bash
 $ gcc main.o -o app
 main.c:(.text+0x13): undefined reference to `add'
 collect2: error: ld returned 1 exit status
@@ -182,7 +182,7 @@ collect2: error: ld returned 1 exit status
 
 動的リンクのライブラリは、Linux では `.so`、Windows では `.dll`、macOS では `.dylib` という拡張子です。`ldd` で、実行ファイルがどのライブラリを使うかを確かめられます。
 
-```text
+```bash
 $ ldd app
 	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6
 	/lib64/ld-linux-x86-64.so.2

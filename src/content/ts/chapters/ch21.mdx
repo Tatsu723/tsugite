@@ -19,7 +19,7 @@ import figCh21ExportImport from '../figures/ch21-export-import.png';
 
 <Figure src={figCh21ExportImport} alt="math.ts で export した add と TAX_RATE を main.ts で import して使う図。export していない secret は使えない" width={1100} height={410} />
 
-```text
+```tsx
 // math.ts
 export function add(a: number, b: number): number {
   return a + b;
@@ -30,7 +30,7 @@ export const TAX_RATE = 0.1;
 function secret(): void {} // export していないので、外からは使えない
 ```
 
-```text
+```tsx
 // main.ts
 import { add, TAX_RATE } from "./math";
 
@@ -53,7 +53,7 @@ console.log(TAX_RATE);
 
 `as` を使うと、読み込むときに別の名前を付けられます（型アサーションの `as` とは別物です）。
 
-```text
+```tsx
 import { add as plus } from "./math";
 console.log(plus(1, 2));
 ```
@@ -62,12 +62,12 @@ console.log(plus(1, 2));
 
 型も `export` / `import` できます。型だけを読み込むときは、**`import type`** と書くと「型だけを使う」ことがはっきりします。
 
-```text
+```tsx
 // types.ts
 export type User = { id: number; name: string };
 ```
 
-```text
+```tsx
 // main.ts
 import type { User } from "./types";
 
@@ -80,14 +80,14 @@ const user: User = { id: 1, name: "佐藤" };
 
 1つのファイルで「これがメイン」というものが1つだけのときは、**`export default`** を使うこともできます。
 
-```text
+```tsx
 // greet.ts
 export default function greet(name: string): string {
   return `こんにちは、${name}さん`;
 }
 ```
 
-```text
+```tsx
 // main.ts
 import greet from "./greet"; // { } を付けずに、好きな名前で読み込める
 
@@ -112,7 +112,7 @@ JavaScriptでは、`export` されていない名前や、つづりを間違え�
 
 TypeScriptでは、`import` した時点で「そのファイルにそんな名前は `export` されていない」とエラーになります。
 
-```text
+```tsx
 import { ad } from "./math";
 // Module '"./math"' has no exported member 'ad'. Did you mean 'add'?
 

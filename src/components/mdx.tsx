@@ -2,6 +2,7 @@ import { isValidElement, useEffect, useRef, useState, type ComponentProps, type 
 import type { MDXComponents } from 'mdx/types';
 import { CopyButton, copyableShell } from './CopyButton';
 import { ExerciseCard } from './ExerciseCard';
+import { Highlight } from './highlight';
 import { Playground } from './Playground';
 import { extraExercises } from '../content/extra/exercises';
 import { createShell, type ShellOptions } from '../terminal/createShell';
@@ -232,10 +233,10 @@ type CodeElement = ReactElement<{ className?: string; children?: ReactNode }>;
 
 /**
  * ```ts のコードブロックは、その場で実行・書き換えできるエディタにする。
- * ```js / ```text など、それ以外の言語は普通のコード表示のまま。
+ * ```js / ```text など、それ以外の言語は、色を付けて表示するだけにする（```text は色なし）。
  */
 /** コードの右上に出す言語名。```node は「Node.js で実行する TypeScript」（エディタでは実行できない） */
-const LANG_LABELS: Record<string, string> = { js: 'JavaScript', node: 'TypeScript（Node.js で実行）' };
+const LANG_LABELS: Record<string, string> = { js: 'JavaScript', tsx: 'TypeScript', node: 'TypeScript（Node.js で実行）' };
 
 function Pre(props: ComponentProps<'pre'>) {
   const child = props.children;
@@ -250,7 +251,7 @@ function Pre(props: ComponentProps<'pre'>) {
     return (
       <div className="code-block">
         <pre className={`static-code lang-${lang || 'text'}`} data-lang={LANG_LABELS[lang] ?? lang}>
-          {text}
+          <Highlight code={text} lang={lang} />
         </pre>
         <CopyButton getText={() => (shell ? copyableShell(text) : text)} />
       </div>
