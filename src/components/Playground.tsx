@@ -1,6 +1,7 @@
 import { useContext, useId, useMemo, useRef, useState } from 'react';
 import { ChapterContext } from './ChapterContext';
 import { CodeEditor, resetModels } from './CodeEditor';
+import { Highlight } from './highlight';
 import { LazyMount } from './LazyMount';
 import { OutputPanel, type OutputState } from './OutputPanel';
 import { runModels, type NamedModel } from '../runtime/session';
@@ -26,7 +27,7 @@ export function Playground({ code }: { code: string }) {
 
   return (
     <div className="playground">
-      <LazyMount placeholder={<pre className="editor-placeholder">{code}</pre>}>
+      <LazyMount placeholder={<pre className="editor-placeholder"><Highlight code={code} lang="ts" /></pre>}>
         <CodeEditor
           basePath={`file:///examples/${chapterId}/${uid}/`}
           files={files}

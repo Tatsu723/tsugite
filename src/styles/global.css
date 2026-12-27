@@ -923,6 +923,83 @@ pre {
   padding: 16px;
   margin: 20px 0;
 }
+/* ---------- コードの色（エディタ Monaco の vs / vs-dark にそろえる） ---------- */
+:root {
+  --tok-keyword: #0000ff;
+  --tok-string: #a31515;
+  --tok-number: #08754c;
+  --tok-comment: #007400;
+  --tok-type: #007272;
+  --tok-tag: #800000;
+  --tok-attr: #c50000;
+}
+:root[data-theme='dark'] {
+  --tok-keyword: #569cd6;
+  --tok-string: #ce9178;
+  --tok-number: #b5cea8;
+  --tok-comment: #7aa866;
+  --tok-type: #3dc9b0;
+  --tok-tag: #569cd6;
+  --tok-attr: #9cdcfe;
+}
+.tok-keyword,
+.tok-builtin,
+.tok-boolean,
+.tok-atrule > .tok-rule,
+.tok-important {
+  color: var(--tok-keyword);
+}
+.tok-string,
+.tok-template-string,
+.tok-template-punctuation,
+.tok-char,
+.tok-regex,
+.tok-attr-value,
+.tok-url {
+  color: var(--tok-string);
+}
+.tok-number,
+.tok-unit {
+  color: var(--tok-number);
+}
+.tok-comment,
+.tok-doctype,
+.tok-prolog {
+  color: var(--tok-comment);
+}
+.tok-class-name,
+.tok-attribute.tok-attr-name {
+  color: var(--tok-type);
+}
+.tok-tag,
+.tok-selector,
+.tok-key {
+  color: var(--tok-tag);
+}
+.tok-attr-name,
+.tok-property {
+  color: var(--tok-attr);
+}
+/* 文字列や JSX の中に埋め込んだ式は、ふつうのコードの色に戻す */
+.tok-interpolation,
+.tok-tag .tok-script,
+.tok-plain-text {
+  color: var(--c-text);
+}
+/* JSON：キーと値を見分けられるようにする */
+:root:not([data-theme='dark']) .lang-json .tok-string,
+:root:not([data-theme='dark']) .lang-jsonc .tok-string {
+  color: #0451a5;
+}
+/* ターミナルの例：コマンドは本文の色、$ と出力は控えめに */
+.tok-shell-symbol,
+.tok-output {
+  color: var(--c-muted);
+}
+.tok-command .tok-function {
+  color: var(--tok-keyword);
+}
+
 /* ---------- コードのコピーボタン（右上） ---------- */
 .code-block {
   position: relative;

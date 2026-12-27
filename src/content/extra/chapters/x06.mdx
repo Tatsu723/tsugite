@@ -97,7 +97,7 @@ DELETE  /api/todos/7     id が 7 の ToDo を削除
 
 TypeScript編の「非同期処理」の章で使った `fetch` は、HTTP リクエストを送る関数です。メソッドやボディも指定できます。
 
-```text
+```tsx
 type Todo = { id: number; title: string; done: boolean };
 
 const res = await fetch("/api/todos", {

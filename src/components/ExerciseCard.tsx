@@ -8,6 +8,7 @@ import type { TestResult } from '../runtime/protocol';
 import { ensureLibTypes } from '../runtime/libs/types';
 import { runModels, submitExercise, type NamedModel } from '../runtime/session';
 import { CodeEditor, resetModels } from './CodeEditor';
+import { Highlight, langOf } from './highlight';
 import { InlineMd } from './InlineMd';
 import { LazyMount } from './LazyMount';
 import { TerminalView } from './TerminalView';
@@ -127,7 +128,11 @@ export function ExerciseCard({ exercise: ex, index, children }: Props) {
   }
 
   const submitOnly = !!ex.harness || !!shell;
-  const placeholder = <pre className="editor-placeholder">{Object.values(startFiles)[0]}</pre>;
+  const placeholder = (
+    <pre className="editor-placeholder">
+      <Highlight code={Object.values(startFiles)[0]} lang={langOf(Object.keys(startFiles)[0])} />
+    </pre>
+  );
   // 「提出」だけの問題では、見せるもの（型エラーや出力）があるときだけ出力欄を出す
   const showOutput =
     output.status === 'done'
@@ -241,7 +246,9 @@ export function ExerciseCard({ exercise: ex, index, children }: Props) {
           {Object.entries(normalizeFiles(ex.solution)).map(([name, code]) => (
             <div key={name}>
               {Object.keys(normalizeFiles(ex.solution)).length > 1 && <div className="file-name">{name}</div>}
-              <pre>{code}</pre>
+              <pre>
+                <Highlight code={code} lang={ex.kind === 'terminal' ? 'sh' : langOf(name)} />
+              </pre>
             </div>
           ))}
           {children}

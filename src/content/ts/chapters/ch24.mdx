@@ -137,7 +137,7 @@ main();
 インターネットからのリクエストを受け付けて `handle` に渡す部分は、ランタイムが引き受けます。
 たとえば、周辺知識編で使う Cloudflare Workers では、次のように関数を渡すだけです。
 
-```text
+```tsx
 export default { fetch: handle };
 ```
 

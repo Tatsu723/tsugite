@@ -16,7 +16,7 @@ DOM はブラウザのページの中にしかありません。この教材の�
 
 ## 要素を探す
 
-```text
+```tsx
 // HTML: <h1 id="title">買い物リスト</h1>  <ul class="list"> ... </ul>
 
 const title = document.querySelector("#title");        // 最初に見つかった1つ
@@ -29,7 +29,7 @@ const items = document.querySelectorAll(".list li");    // 見つかったすべ
 
 `querySelector` の結果は、**見つからないかもしれない**ので `Element | null` 型です。
 
-```text
+```tsx
 const title = document.querySelector("#title");
 title.textContent = "今日の買い物";
 // 'title' is possibly 'null'.
@@ -38,7 +38,7 @@ title.textContent = "今日の買い物";
 TypeScript編の「null と undefined」の章で学んだ方法で、null を取り除いてから使います。
 また、`input` 要素の `value` のような、特定の要素だけが持つプロパティを使うには、**型引数**で要素の種類を指定します。
 
-```text
+```tsx
 const title = document.querySelector("#title");
 if (title) {
   title.textContent = "今日の買い物";
@@ -55,7 +55,7 @@ TypeScript は「null かもしれない」と書いた時点で教えてくれ�
 
 ## 要素を変える・作る
 
-```text
+```tsx
 const list = document.querySelector("#list")!;
 
 // 中身の文字を変える
@@ -86,7 +86,7 @@ li.remove();
 「クリックされた」「文字が入力された」のような出来事を**イベント**といいます。
 `addEventListener` で、イベントが起きたときに呼ばれる関数（TypeScript編の「配列メソッドとコールバック」の章のコールバック）を登録します。
 
-```text
+```tsx
 const input = document.querySelector<HTMLInputElement>("#new-item")!;
 const button = document.querySelector<HTMLButtonElement>("#add")!;
 const list = document.querySelector<HTMLUListElement>("#list")!;
