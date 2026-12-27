@@ -38,6 +38,7 @@ declare module "node:fs" {
   export function appendFileSync(path: string | URL, data: string | Uint8Array, options?: __WriteOpt): void;
   export function existsSync(path: string | URL): boolean;
   export function createReadStream(path: string | URL, options?: __Enc): __Readable;
+  export function createWriteStream(path: string | URL, options?: "utf8" | "utf-8" | { encoding?: "utf8" | "utf-8"; flags?: string }): __Writable;
   export * as promises from "node:fs/promises";
 }
 declare module "node:path" {
@@ -55,6 +56,11 @@ interface __Readable extends AsyncIterable<string> {
   on(event: "data", listener: (chunk: string) => void): this;
   on(event: "end" | "close", listener: () => void): this;
   on(event: "error", listener: (error: Error) => void): this;
+}
+interface __Writable { write(data: string | Uint8Array): boolean; end(data?: string | Uint8Array): void }
+declare module "node:stream" {
+  export type Readable = __Readable;
+  export type Writable = __Writable;
 }
 interface __Interface extends AsyncIterable<string> {
   on(event: "line", listener: (line: string) => void): this;
@@ -85,8 +91,8 @@ interface __Process {
   env: Record<string, string | undefined>;
   platform: string;
   stdin: __Readable;
-  stdout: { write(text: string): boolean };
-  stderr: { write(text: string): boolean };
+  stdout: __Writable;
+  stderr: __Writable;
 }
 declare module "node:process" {
   const process: __Process;

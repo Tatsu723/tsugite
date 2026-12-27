@@ -193,6 +193,13 @@ export function createNode(fresh: (name: string) => Promise<unknown>, options: N
     new Readable(async function* () {
       yield get(p);
     }, track);
+  /** 書いた分から、模擬のファイルに足していく。flags が 'a' でなければ、開いたときに中身を空にする */
+  const createWriteStream = (p: PathLike, opt?: unknown) => {
+    const append = typeof opt === 'object' && opt !== null && (opt as { flags?: string }).flags === 'a';
+    writeFileSync(p, '', append ? { flag: 'a' } : undefined);
+    const write = (d: Data) => (appendFileSync(p, d), true);
+    return { write, end: (d?: Data) => void (d !== undefined && write(d)) };
+  };
   const text = async (stream: AsyncIterable<unknown>) => {
     let s = '';
     for await (const chunk of stream) s += String(chunk);
@@ -268,8 +275,8 @@ export function createNode(fresh: (name: string) => Promise<unknown>, options: N
     env: { ...options.env } as Record<string, string | undefined>,
     stdin,
     platform: 'linux',
-    stdout: { write: (t: string) => (options.write ? options.write(1, t) : (stdout += t), true) },
-    stderr: { write: (t: string) => (options.write ? options.write(2, t) : (stderr += t), true) },
+    stdout: { write: (t: string) => (options.write ? options.write(1, t) : (stdout += t), true), end: () => {} },
+    stderr: { write: (t: string) => (options.write ? options.write(2, t) : (stderr += t), true), end: () => {} },
   };
 
   const wait = globalThis.setTimeout.bind(globalThis);
@@ -309,9 +316,10 @@ export function createNode(fresh: (name: string) => Promise<unknown>, options: N
     reading: () => active > 0,
     modules: {
       'node:fs/promises': promises,
-      'node:fs': { readFileSync, writeFileSync, appendFileSync, existsSync, createReadStream, promises },
+      'node:fs': { readFileSync, writeFileSync, appendFileSync, existsSync, createReadStream, createWriteStream, promises },
       'node:readline': { createInterface },
       'node:readline/promises': { createInterface },
+      'node:stream': {}, // 型だけを import する
       'node:stream/consumers': { text, json: async (s: AsyncIterable<unknown>) => JSON.parse(await text(s)) as unknown },
       'node:path': { ...path, default: path },
       'node:url': { fileURLToPath: (u: PathLike) => decodeURIComponent(new URL(String(u)).pathname) },
