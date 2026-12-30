@@ -2,23 +2,17 @@ import figMigration from '../figures/x13-migration.png';
 
 ## SQL を文字列で書く問題
 
-TypeScript から SQL を実行するとき、SQL をそのまま文字列で書くこともできます。
-
 ```tsx
 const result = await db.prepare("SELECT * FROM user WHERE id = ?").bind(1).all();
 ```
 
-しかし、この書き方には次の問題があります。
+この書き方では、名前の打ち間違いに実行するまで気づけず、結果の型もわかりません。
 
-- テーブル名を `users` ではなく `user` と打ち間違えても、実行するまで気づけない
-- 結果の型がわからない（`unknown` や `any` になる）
-- テーブルに列を追加したとき、どのコードを直せばよいかわからない
-
-そこで使うのが **ORM**（Object-Relational Mapping）です。ORM を使うと、データベースの操作を TypeScript の関数として書け、型も付きます。
+**ORM** を使うと、データベースの操作を TypeScript の関数として書け、型も付きます。
 
 ## Drizzle ORM
 
-**Drizzle ORM** は、SQL に近い書き方ができる、TypeScript のための ORM です。
+SQL に近い書き方ができる、TypeScript のための ORM です。
 
 ```bash
 $ npm install drizzle-orm
@@ -27,7 +21,7 @@ $ npm install -D drizzle-kit
 
 ### スキーマを TypeScript で書く
 
-テーブルの定義（**スキーマ**）を TypeScript で書きます。「データベースの基礎」の章の `CREATE TABLE` と見比べてみましょう。
+テーブルの定義（**スキーマ**）を書きます。SQL の `CREATE TABLE` と見比べてみましょう。
 
 ```tsx
 // db/schema.ts
@@ -56,13 +50,13 @@ export type NewUser = typeof users.$inferInsert; // id は省略できる
 
 ## Cloudflare D1
 
-**Cloudflare D1** は、Cloudflare Workers（「フロントとバックをつなぐ」の章）から使える SQLite のデータベースです。無料の枠から使えます。
+Cloudflare Workers から使える SQLite のデータベースです。無料の枠から使えます。
 
 ```bash
 $ npx wrangler d1 create my-app-db
 ```
 
-表示された設定を `wrangler.jsonc` に追加すると、Workers のプログラムから `DB` という名前でデータベースを使えるようになります（この設定を**バインディング**といいます）。
+表示された設定を `wrangler.jsonc` に追加すると、プログラムから `DB` という名前で使えます（**バインディング**）。
 
 ```jsonc
 // wrangler.jsonc
@@ -120,16 +114,14 @@ await db
 ```
 
 <TsPoint>
-`users.emial` のように列名を打ち間違えたり、`notNull` の列に値を渡し忘れたりすると、型エラーになります。
-取り出した結果にも正確な型が付くので、Hono RPC（「フロントとバックをつなぐ」の章）を通じて、**データベースから画面まで**型が一本でつながります。
+列名の打ち間違いや、値の渡し忘れは型エラーになります。Hono RPC と合わせると、**データベースから画面まで**型がつながります。
 </TsPoint>
 
 ## マイグレーション
 
-アプリを作っていくと、「`users` に `avatar_url` 列を追加したい」のように、テーブルの形を変えたくなります。
-しかし本番のデータベースにはすでにデータが入っているので、テーブルを作り直すわけにはいきません。
+本番のデータベースにはデータが入っているので、列を追加したくなっても、テーブルを作り直すわけにはいきません。
 
-テーブルの形の変更を、**順番付きの SQL ファイル**として記録し、順に適用していく仕組みを**マイグレーション**といいます。
+形の変更を**順番付きの SQL ファイル**として記録し、順に適用する仕組みを**マイグレーション**といいます。
 
 ```tsx
 // drizzle.config.ts
@@ -157,12 +149,12 @@ $ npx wrangler d1 migrations apply my-app-db --local    # 手元の開発用 DB
 $ npx wrangler d1 migrations apply my-app-db --remote   # 本番の DB
 ```
 
-マイグレーションのファイルは Git で管理します。ほかの人も同じ手順で、同じ形のデータベースを作れます。
+ファイルは Git で管理します。ほかの人も、同じ形のデータベースを作れます。
 
 <Figure src={figMigration} alt="マイグレーションの3ステップ。① db/schema.ts に avatarUrl を追加して書き換える、② npx drizzle-kit generate で差分から drizzle/0001_add_avatar_url.sql を作る（順番付きで Git に入れる）、③ --local で手元の開発用 DB に、--remote で本番の DB に適用する。データを残したまま、まだ適用していない SQL だけを順に実行する" width={1220} height={348} />
 
 <Warning title="列の削除や名前の変更は慎重に">
-列を削除すると、その列のデータは消えます。本番に適用する前に、作られた SQL ファイルを必ず読んで、意図した変更になっているかを確かめましょう。
+列を削除すると、データも消えます。適用する前に、作られた SQL ファイルを必ず読みましょう。
 </Warning>
 
 <Quiz

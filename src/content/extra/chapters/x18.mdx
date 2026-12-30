@@ -2,43 +2,25 @@ import figTauriArch from '../figures/x18-tauri-arch.png';
 
 ## Web アプリとネイティブアプリ
 
-これまで作ってきた Web アプリは、ブラウザがあればどこでも使えます。一方で、次のようなことは苦手です。
+Web アプリは、端末のファイルを自由に読み書きしたり、通知などの OS の機能を使ったりするのが苦手です。
+ブラウザの中ではなく、OS の上で直接動くアプリを**ネイティブアプリ**といいます。
 
-- 端末の中のファイルを自由に読み書きする
-- インターネットにつながっていなくても動く
-- アプリとしてインストールして、ホーム画面やドック、スタートメニューから起動する
-- 通知、カメラ、メニューバー、ショートカットキーなど、OS の機能を使う
-
-このように、ブラウザの中ではなく、それぞれの OS の上でアプリとして直接動くものを**ネイティブアプリ**といいます。
-
-**Tauri** を使うと、React + Vite（「フロントエンド」の章）で作った画面を、そのまま**ネイティブアプリ**にできます。
-パソコン向けだけでなく、スマートフォン向けのアプリも、**1つのプロジェクト**から作れます。
-
-- **デスクトップ**：Windows / macOS / Linux
-- **モバイル**：iOS / Android（「Tauriでモバイルへ」の章）
-
-この章では、準備がいちばん簡単なデスクトップで動かしながら、Tauri の仕組みと使い方を学びます。
-ここで作る画面と Rust のコードは、ほとんどそのままスマートフォンのアプリにも使えます。
+**Tauri** を使うと、React + Vite で作った画面を、そのままネイティブアプリにできます。**1つのプロジェクト**から、パソコン向け（Windows / macOS / Linux）とスマートフォン向け（iOS / Android）の両方を作れます。
 
 ## Tauri の仕組み
 
-Tauri のアプリは、2つの部分でできています。
-
 <Figure src={figTauriArch} alt="Tauri アプリは2つの部分でできている。画面（フロントエンド）は React + Vite + TypeScript で、OS にもともと入っている WebView で表示する。画面から invoke で裏側（バックエンド）の Rust を呼び出し、戻り値を Promise で受け取る。Rust はファイルの読み書きや OS の機能、重い計算を担当し、OS とやり取りする。OS はデスクトップの Windows / macOS / Linux と、モバイルの iOS / Android" width={1140} height={456} />
 
-- 画面は、OS にもともと入っている**WebView**（Web ページを表示する部品。macOS と iOS は Safari、Windows は Edge、Android は Chrome と同じ仕組みのもの）で表示する
-- OS の機能を使う部分は **Rust** という言語で書く（「Rust入門（Tauriに必要な範囲）」の章）
+- 画面は、OS にもともと入っている **WebView**（Web ページを表示する部品）で表示する
+- OS の機能を使う部分は **Rust** という言語で書く
 
 <Note title="Electron との違い">
-同じことができる道具に **Electron**（VS Code や Slack などで使われている）があります。
-Electron はブラウザの Chromium を丸ごとアプリに入れるため、アプリのサイズが 100MB を超えることもあります。
-Tauri は OS の WebView を使うので、数 MB の小さなアプリになり、メモリの使用量も少なくて済みます。
-また、Electron はデスクトップ専用ですが、Tauri は iOS と Android のアプリも作れます。
+**Electron** はブラウザを丸ごとアプリに入れるため、100MB を超えることもあります。Tauri は OS の WebView を使うので、数 MB で済みます。
 </Note>
 
 ## 準備
 
-Tauri を使うには、Node.js に加えて **Rust** の開発環境が必要です。
+Node.js に加えて、**Rust** の開発環境が必要です。
 
 ```bash
 $ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh   # macOS / Linux
@@ -46,8 +28,7 @@ $ rustc --version
 rustc 1.91.0
 ```
 
-Windows では rustup のインストーラーを使います。そのほか、OS ごとに必要なもの（macOS なら Xcode Command Line Tools、Windows なら Microsoft C++ Build Tools と WebView2）があります。
-Tauri の公式サイトの「Prerequisites」のページに沿って準備しましょう。
+Windows では rustup のインストーラーを使います。OS ごとに必要なものは、Tauri の公式サイトの「Prerequisites」のページで確かめましょう。
 
 ## プロジェクトを作る
 
@@ -63,7 +44,7 @@ $ npm install
 $ npm run tauri dev
 ```
 
-最初の起動は Rust のコンパイルに数分かかります。しばらくすると、アプリのウィンドウが開きます。
+最初の起動は、Rust のコンパイルに数分かかります。
 
 ```text
 my-app/
@@ -81,11 +62,11 @@ my-app/
 └── vite.config.ts
 ```
 
-`src/` の中は、「フロントエンド」の章の React のプロジェクトとまったく同じです。画面を作る知識はそのまま使えます。
+`src/` の中は、React のプロジェクトとまったく同じです。
 
 ## 画面から Rust を呼ぶ
 
-テンプレートには、最初から `greet` という Tauri コマンドが入っています。画面側からは `invoke` で呼び出します。
+テンプレートの `greet` という Tauri コマンドを、画面側から `invoke` で呼び出します。
 
 ```tsx
 // src/App.tsx
@@ -109,11 +90,11 @@ export function App() {
 }
 ```
 
-`invoke` は Promise を返すので、TypeScript編の「非同期処理」の章で学んだ `await` で結果を受け取ります。Rust 側の書き方は「Rust入門（Tauriに必要な範囲）」の章で学びます。
+`invoke` は Promise を返すので、`await` で結果を受け取ります。
 
 ## プラグインで OS の機能を使う
 
-よく使う OS の機能は、**公式プラグイン**として用意されています。Rust を書かなくても、TypeScript から使えます。
+よく使う OS の機能は、**公式プラグイン**として用意されていて、TypeScript から使えます。
 
 ```bash
 $ npm run tauri add dialog   # ファイル選択ダイアログ
@@ -133,9 +114,7 @@ if (path) {
 ```
 
 <Warning title="権限は必要な分だけ">
-Tauri では、画面から使える機能を `src-tauri/capabilities/` のファイルで**明示的に許可**します。
-「すべてのファイルを読み書きできる」のような広い権限は避け、必要なフォルダや機能だけを許可しましょう。
-万が一、画面に XSS（「セキュリティ」の章）があっても、被害を小さくできます。
+画面から使える機能は、`src-tauri/capabilities/` のファイルで**明示的に許可**します。必要なものだけを許可すると、万が一のときの被害を小さくできます。
 </Warning>
 
 ## アプリとしてビルドする
@@ -144,9 +123,7 @@ Tauri では、画面から使える機能を `src-tauri/capabilities/` のフ�
 $ npm run tauri build
 ```
 
-`src-tauri/target/release/bundle/` に、OS ごとのインストーラー（macOS は `.dmg`、Windows は `.msi` や `.exe`、Linux は `.deb` や `.AppImage`）が作られます。
-基本的に、その OS 向けのアプリは、その OS の上でビルドします。
-iOS と Android 向けのビルドは、「Tauriでモバイルへ」の章で学びます。
+`src-tauri/target/release/bundle/` に、インストーラーが作られます。基本的に、その OS 向けのアプリは、その OS の上でビルドします。
 
 <Quiz
   q="Tauri のアプリの画面は、何で表示されているでしょう？"

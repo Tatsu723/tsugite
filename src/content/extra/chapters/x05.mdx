@@ -2,16 +2,14 @@ import figDomTree from '../figures/x05-dom-tree.png';
 
 ## DOM とは
 
-ブラウザは HTML を読み込むと、それを**オブジェクトの木**に変換して持っています。これを **DOM**（Document Object Model）といいます。
+ブラウザは、HTML を**オブジェクトの木**に変換して持っています。これを **DOM** といいます。
 
 <Figure src={figDomTree} alt="HTML をブラウザが読み込むと、document の下に html、その下に head と body がある木になる。head の下に title「買い物リスト」、body の下に h1「買い物リスト」、ul（li「りんご」、li「牛乳」）、button「追加」。1つ1つの箱がオブジェクト" width={1080} height={548} />
 
-TypeScript（JavaScript）から DOM のオブジェクトを操作すると、**ページを読み込み直さずに**画面の中身を変えられます。
-TypeScript編の「オブジェクト」の章で学んだオブジェクトのプロパティやメソッドを、そのまま使います。
+DOM を操作すると、**ページを読み込み直さずに**画面の中身を変えられます。
 
 <Note title="この章のコード例について">
-DOM はブラウザのページの中にしかありません。この教材のエディタはページとは切り離された場所でコードを動かしているため、
-この章のコード例はエディタでは実行できません。自分で HTML ファイルを作り、ブラウザで試してみましょう。
+この教材のエディタはページと切り離されているので、この章のコードは実行できません。自分で HTML ファイルを作り、ブラウザで試してみましょう。
 </Note>
 
 ## 要素を探す
@@ -23,7 +21,7 @@ const title = document.querySelector("#title");        // 最初に見つかっ�
 const items = document.querySelectorAll(".list li");    // 見つかったすべて
 ```
 
-`querySelector` には、CSS（「HTML / CSS」の章）と同じセレクタを書きます。
+`querySelector` には、CSS と同じセレクタを書きます。
 
 ### 型に注意する
 
@@ -35,8 +33,7 @@ title.textContent = "今日の買い物";
 // 'title' is possibly 'null'.
 ```
 
-TypeScript編の「null と undefined」の章で学んだ方法で、null を取り除いてから使います。
-また、`input` 要素の `value` のような、特定の要素だけが持つプロパティを使うには、**型引数**で要素の種類を指定します。
+null を取り除いてから使います。`input` の `value` のような、特定の要素だけのプロパティを使うには、**型引数**で種類を指定します。
 
 ```tsx
 const title = document.querySelector("#title");
@@ -49,8 +46,7 @@ console.log(input?.value);
 ```
 
 <TsPoint>
-JavaScript では、id の打ち間違いで要素が見つからなくても、実行して `null` のプロパティを読もうとした瞬間まで気づけません。
-TypeScript は「null かもしれない」と書いた時点で教えてくれるので、「要素がなかったらどうするか」を考え忘れません。
+id を打ち間違えると、要素は見つかりません。TypeScript は「null かもしれない」と教えてくれるので、その場合を考え忘れません。
 </TsPoint>
 
 ## 要素を変える・作る
@@ -76,15 +72,12 @@ li.remove();
 - `createElement` で作り、`append` で追加する
 
 <Warning title="innerHTML に注意">
-`element.innerHTML = "..."` を使うと、文字列を HTML として解釈して中身を入れ替えられます。
-しかし、ユーザーが入力した文字をそのまま `innerHTML` に入れると、悪意のあるスクリプトを実行されてしまうことがあります（XSS、「セキュリティ」の章）。
-文字を表示するだけなら `textContent` を使いましょう。
+`innerHTML` は、文字列を HTML として解釈します。ユーザーが入力した文字を入れると、悪意のあるスクリプトを実行されることがあります（「セキュリティ」の章）。文字の表示には `textContent` を使いましょう。
 </Warning>
 
 ## イベント
 
-「クリックされた」「文字が入力された」のような出来事を**イベント**といいます。
-`addEventListener` で、イベントが起きたときに呼ばれる関数（TypeScript編の「配列メソッドとコールバック」の章のコールバック）を登録します。
+「クリックされた」のような出来事を**イベント**といいます。`addEventListener` で、起きたときに呼ばれる関数を登録します。
 
 ```tsx
 const input = document.querySelector<HTMLInputElement>("#new-item")!;
@@ -118,16 +111,15 @@ button.addEventListener("click", () => {
 
 ## 開発者ツール
 
-ブラウザには**開発者ツール**が組み込まれています。F12 キー（Mac は Cmd+Option+I）で開きます。
+F12 キー（Mac は Cmd+Option+I）で開きます。
 
-- **Elements**（要素）：今の DOM を木の形で見られる。CSS をその場で書き換えて試せる
-- **Console**（コンソール）：`console.log` の出力やエラーが表示される。JavaScript をその場で実行できる
-- **Network**（ネットワーク）：サーバーとのやり取りを一覧できる（「Webの仕組み」の章）
-- **Application**（アプリケーション）：Cookie や localStorage の中身を見られる（「認証」の章）
+- **Elements**：今の DOM を見られる。CSS をその場で試せる
+- **Console**：`console.log` の出力やエラーが表示される
+- **Network**：サーバーとのやり取りを一覧できる
+- **Application**：Cookie や localStorage の中身を見られる
 
-画面がおかしいときは、まず Console にエラーが出ていないかを確かめ、次に Elements で DOM と CSS を確かめるのが基本です。
+画面がおかしいときは、まず Console にエラーが出ていないかを確かめます。
 
 <Hint title="React を使うと">
-アプリが大きくなると、DOM を1つずつ手で書き換えるのは大変です。「フロントエンド」の章で学ぶ React は、
-「データがこうなら画面はこう」と書くだけで、DOM の書き換えを自動でやってくれます。この章の内容は、その仕組みを理解する土台になります。
+DOM を1つずつ手で書き換えるのは大変です。「フロントエンド」の章で学ぶ React は、それを自動でやってくれます。
 </Hint>

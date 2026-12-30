@@ -1,6 +1,6 @@
 ## 絞り込み（narrowing）
 
-「型エイリアス」の章で学んだ**ユニオン型**（`string | number` など）の値は、そのままでは**すべての型に共通する操作**しかできません。
+**ユニオン型**の値は、そのままでは**すべての型に共通する操作**しかできません。
 
 ```ts
 function shout(value: string | number): string {
@@ -14,8 +14,7 @@ Property 'toUpperCase' does not exist on type 'string | number'.
 （型 'string | number' にプロパティ 'toUpperCase' はありません。number には存在しないためです）
 ```
 
-`value` が数値の場合、`toUpperCase`（大文字にする機能）は使えないからです。
-そこで、`typeof` を使って「今は文字列のときだ」と確かめてから使います。
+数値には `toUpperCase` がないからです。そこで、`typeof` で確かめてから使います。
 
 ```ts
 function shout(value: string | number): string {
@@ -31,12 +30,8 @@ console.log(shout("hello"));
 console.log(shout(42));
 ```
 
-`if (typeof value === "string")` の中では、TypeScriptは `value` を `string` 型として扱います。
-if 文の外（`return` で抜けたあと）では、残りの `number` 型として扱います。
-このように、条件分岐で型を狭めていくことを**絞り込み**（narrowing）といいます。
-エディタで、それぞれの場所の `value` にマウスを乗せて、型が変わっていることを確かめましょう。
-
-`typeof` で調べられる主な型は、`"string"`、`"number"`、`"boolean"`、`"undefined"`、`"object"`、`"function"` です。
+if の中では `string` 型、外では残りの `number` 型として扱われます。このように型を狭めていくことを**絞り込み**（narrowing）といいます。
+`value` にマウスを乗せて、型が変わっていることを確かめましょう。
 
 <Quiz
   q="function f(x: number | boolean) の中で if (typeof x === 'number') { ... } else { ... } と書いたとき、else の中の x の型は？"
@@ -66,12 +61,10 @@ function price(size: Size): number {
 console.log(price("M"));
 ```
 
-3つの場合をすべて書いているので、TypeScriptは「どれかの `return` に必ずたどり着く」と判断してくれます。
 試しに `case "L":` の2行を消すと、戻り値がない場合があるとしてエラーになります。
 
 ## TypeScriptならではのポイント
 
 <TsPoint>
-ユニオン型は「この値には何通りの可能性があるか」を正直に書く型です。
 絞り込みを書かないとエラーになるので、**すべての可能性を考えたコード**が自然と書けるようになります。
 </TsPoint>

@@ -2,26 +2,23 @@ import figPathTree from '../figures/x01-path-tree.png';
 
 ## ターミナルとは
 
-これまでは、ブラウザの中のエディタでコードを書いて「▶ 実行」を押してきました。
-実際のアプリ開発では、自分のパソコンにファイルを作り、**ターミナル**（コマンドライン）からプログラムを動かします。
-
-ターミナルは、マウスの代わりに**文字でコンピュータに指示を出す**画面です。
+実際のアプリ開発では、自分のパソコンにファイルを作り、**ターミナル**からプログラムを動かします。ターミナルは、**文字でコンピュータに指示を出す**画面です。
 
 - macOS：「ターミナル」アプリ
-- Windows：「ターミナル」アプリ（PowerShell）。本格的に開発するなら WSL（Windows の中で Linux を動かす仕組み）もおすすめです
-- VS Code：画面下の「ターミナル」パネル（「開発ツール」の章）
+- Windows：「ターミナル」アプリ（PowerShell）。Linux を動かす WSL もおすすめ
+- VS Code：画面下の「ターミナル」パネル
 
-ターミナルには、次のような**プロンプト**が表示され、ここにコマンドを打ち込んで Enter を押します。
+次のような**プロンプト**のあとにコマンドを打ち込み、Enter を押します。
 
 ```bash
 ~/projects $
 ```
 
-この教材では、コマンドの例を `$` から始めて書きます。`$` 自体は入力しません。
+`$` は入力しません。
 
 ## よく使うコマンド
 
-ターミナルの中では、いつも「今いるフォルダ」（**カレントディレクトリ**）があります。
+ターミナルには、いつも「今いるフォルダ」（**カレントディレクトリ**）があります。
 
 ```bash
 $ pwd                 # 今いるフォルダを表示する（print working directory）
@@ -41,20 +38,14 @@ $ rm main.ts          # ファイルを削除する（ゴミ箱には入らな�
 ```
 
 <Hint title="Tab キーで補完">
-ファイル名やフォルダ名は、途中まで打って **Tab** キーを押すと、残りを自動で補ってくれます。
-打ち間違いが減るので、ぜひ習慣にしましょう。↑キーを押すと、前に打ったコマンドを呼び出せます。
+名前は、途中まで打って **Tab** キーを押すと補ってくれます。↑キーで、前に打ったコマンドを呼び出せます。
 </Hint>
 
 ### 試してみよう
 
-下は、ブラウザの中で動く**練習用のターミナル**です。上のコマンドを打って、動きを確かめてみましょう。使えるコマンドの一覧は `help` で見られます。
+ブラウザの中で動く**練習用のターミナル**です。使えるコマンドは `help` で見られます。
 
 <Terminal files={{ "memo.txt": "牛乳を買う\nレポートを出す\n", "my-app/main.ts": 'console.log("こんにちは");\n', "my-app/package.json": '{\n  "name": "my-app"\n}\n' }} />
-
-<Note title="本物のターミナルとの違い">
-練習用のターミナルは、よく使うコマンドの動きをまねたものです。`git` や `curl` のように使えないコマンドもあり、`npm install` は実際にはダウンロードせず、入れたことにします。
-慣れてきたら、自分のパソコンのターミナルでも同じコマンドを試してみましょう。
-</Note>
 
 <Exercise id="x01-files" />
 
@@ -67,7 +58,7 @@ $ rm main.ts          # ファイルを削除する（ゴミ箱には入らな�
 
 <Figure src={figPathTree} alt="フォルダの木。/ の下に Users、sato、projects があり、projects の中に memo.txt と my-app、my-app の中に main.ts と package.json がある。絶対パス /Users/sato/projects/my-app/main.ts は一番上からたどる。今いる my-app からは、同じフォルダの main.ts を ./main.ts、1つ上のフォルダの memo.txt を ../memo.txt と書く" width={1080} height={554} />
 
-TypeScript編の「モジュール」の章で `import { add } from "./math";` と書いたときの `./` も、この相対パスです。
+`import { add } from "./math";` の `./` も、この相対パスです。
 
 <Quiz
   q="今 /Users/sato/projects/my-app にいます。cd .. を実行すると、どこに移動するでしょう？"
@@ -80,10 +71,9 @@ TypeScript編の「モジュール」の章で `import { add } from "./math";` �
 
 ## Node.js と npm
 
-ブラウザの外で JavaScript を動かすためのソフトが **Node.js** です。
-TypeScript のツールも、Webアプリの開発サーバーも、Node.js の上で動いています。
+**Node.js** は、ブラウザの外で JavaScript を動かすためのソフトです。
 
-公式サイト（nodejs.org）から **LTS 版**（長期サポート版）をインストールしたら、バージョンを確かめます。
+公式サイト（nodejs.org）から **LTS 版**をインストールしたら、バージョンを確かめます。
 
 ```bash
 $ node -v
@@ -99,13 +89,13 @@ $ node hello.js
 こんにちは
 ```
 
-次のターミナルには `hello.js` が入っています。`node hello.js` で実行してみましょう。`code hello.js` と打つと、エディタが開いて中身を書き換えられます（本物のターミナルでも、VS Code を入れて設定すると `code` でファイルを開けます）。
+`node hello.js` で実行してみましょう。`code hello.js` と打つと、中身を書き換えられます。
 
 <Terminal files={{ "hello.js": 'const name = "佐藤";\nconsole.log("こんにちは、" + name + "さん");\n' }} />
 
 ### npm でパッケージを入れる
 
-**npm** は、世界中の人が作ったプログラム（**パッケージ**）をダウンロードして使うための道具です。Node.js と一緒にインストールされます。
+**npm** は、公開されているプログラム（**パッケージ**）をダウンロードして使う道具です。Node.js と一緒に入ります。
 
 ```bash
 $ mkdir hello-ts && cd hello-ts
@@ -113,7 +103,7 @@ $ npm init -y                  # package.json を作る
 $ npm install -D typescript    # TypeScript を開発用（-D）として入れる
 ```
 
-**package.json** は、そのプロジェクトの「設定書」です。使っているパッケージと、よく使うコマンド（**scripts**）が書かれています。
+**package.json** は、プロジェクトの「設定書」です。使うパッケージと、よく使うコマンド（**scripts**）を書きます。
 
 ```json
 {
@@ -135,14 +125,13 @@ $ npm run build
 ```
 
 <Note title="node_modules と package-lock.json">
-`npm install` すると、パッケージの本体が **node_modules** フォルダに、正確なバージョンが **package-lock.json** に記録されます。
-node_modules はとても大きいので、Git には入れません（「Git / GitHub」の章）。ほかの人は `npm install` だけで同じ環境を再現できます。
+`npm install` すると、パッケージの本体が **node_modules** に、正確なバージョンが **package-lock.json** に記録されます。
+node_modules は `npm install` で作り直せるので、Git には入れません。
 </Note>
 
 ## tsc で TypeScript を変換する
 
-TypeScript編の「プログラミングとTypeScript」の章で、「TypeScript はいったん JavaScript に変換してから実行する」と説明しました。
-この変換をするのが **tsc**（TypeScript コンパイラ）です。
+TypeScript を JavaScript に変換するのが **tsc**（TypeScript コンパイラ）です。
 
 ```bash
 $ npx tsc --init     # tsconfig.json を作る
@@ -150,11 +139,11 @@ $ npx tsc            # 型チェックして JavaScript に変換する
 $ node dist/main.js  # 変換された JavaScript を実行する
 ```
 
-`npx` は、プロジェクトに入れたパッケージのコマンドを実行するための書き方です。
+`npx` は、プロジェクトに入れたパッケージのコマンドを実行します。
 
 ### tsconfig.json
 
-**tsconfig.json** は、tsc の設定ファイルです。よく使う設定は次のとおりです。
+tsc の設定ファイルです。
 
 ```json
 {
@@ -170,11 +159,10 @@ $ node dist/main.js  # 変換された JavaScript を実行する
 
 - `rootDir` / `outDir`：TypeScript のファイルを置く場所と、変換結果を出す場所
 - `target`：どの年の JavaScript に変換するか
-- `strict`：型チェックを厳しくする。**必ず `true` にしましょう**（この教材のエディタも strict です）
+- `strict`：型チェックを厳しくする。**必ず `true` にしましょう**
 
 <Hint title="変換せずに直接実行する">
-最近の Node.js は、型を取り除くだけで `.ts` ファイルを直接実行できます（`node main.ts`）。
-ただし、この方法は**型チェックをしません**。型の間違いを見つけるには、別に `npx tsc --noEmit` を実行します。
+最近の Node.js は `.ts` ファイルを直接実行できます（`node main.ts`）。ただし**型チェックはしない**ので、別に `npx tsc --noEmit` を実行します。
 </Hint>
 
 <Quiz
@@ -185,21 +173,18 @@ $ node dist/main.js  # 変換された JavaScript を実行する
 />
 
 <Exercise id="x01-tsc">
-`main.ts` の間違いは、`price` を文字列（`"300"`）にしていることでした。そのままだと、`+` が足し算ではなく文字をつなぐ計算になります。
-tsc は、型エラーがあっても JavaScript を書き出します（設定で止めることもできます）。変換できたかどうかだけでなく、エラーが出ていないかを必ず確かめましょう。
+間違いは、`price` を文字列（`"300"`）にしていることでした。`+` が文字をつなぐ計算になってしまいます。
+tsc は、型エラーがあっても JavaScript を書き出します。エラーが出ていないかを必ず確かめましょう。
 </Exercise>
 
 <Hint title="出力をファイルに保存する・コマンドをつなぐ">
-`node report.ts > result.txt` のように `>` を付けると、画面に出るはずだった結果をファイルに保存できます。`cat access.log | grep 404` のように `|` でコマンドどうしをつなぐこともできます。
-この仕組み（標準入力・標準出力・標準エラー出力）は、周辺知識編の「OS」の章でくわしく学びます。
+`node report.ts > result.txt` で、結果をファイルに保存できます。`cat access.log | grep 404` のように、`|` でコマンドをつなぐこともできます（「OS」の章）。
 </Hint>
 
 ## エラーが出たら
-
-ターミナルのエラーは英語で長く表示されますが、TypeScript編の「この教材の使い方」の章と同じく、落ち着いて読めば大丈夫です。
 
 - `command not found`：コマンド名の打ち間違いか、インストールされていない
 - `No such file or directory` / `ENOENT`：ファイルが見つからない。`pwd` と `ls` で今いる場所を確かめる
 - `Permission denied`：権限がない（「OS」の章）
 
-エラーメッセージをそのまま検索したり、AI に貼り付けて質問したりするのも立派な方法です（「AIでアプリを作る全体像」の章以降）。
+エラーメッセージをそのまま検索したり、AI に質問したりするのも立派な方法です。

@@ -2,7 +2,7 @@ import figCh17UnknownAny from '../figures/ch17-unknown-any.png';
 
 ## any：型チェックをやめる型
 
-**`any`** は「どんな値でもよい」という型です。`any` 型の値には、TypeScriptは一切チェックをしません。
+**`any`** 型の値には、TypeScriptは一切チェックをしません。
 
 ```ts
 let value: any = 42;
@@ -12,20 +12,15 @@ value = { x: 1 };
 console.log(value.foo.bar); // 型エラーにならない。実行すると落ちる
 ```
 
-`value.foo.bar` は実行時エラーになりますが、`any` なので書いた時点では何も言われません。
-`any` は、TypeScriptの型チェックに**穴をあける**型なのです。
-
-さらに、`any` の値から作った値もまた `any` になります。1か所で使うと、型チェックのない範囲がどんどん広がっていきます。
+実行時エラーになるコードでも、何も言われません。`any` の値から作った値もまた `any` になり、チェックのない範囲がどんどん広がります。
 
 <Warning title="any は最後の手段">
 `any` を使うと、TypeScriptを使っている意味がなくなってしまいます。
-この教材の練習問題でも、`any` は使えないようにしている問題があります。
 </Warning>
 
 ## unknown：安全な「何でも」
 
-「何が入っているかわからない値」には、`any` の代わりに **`unknown`** を使いましょう。
-`unknown` も何でも入れられる型ですが、**絞り込みをするまで使えない**のが `any` との違いです。
+何が入っているかわからない値には、**`unknown`** を使いましょう。何でも入れられますが、**絞り込みをするまで使えない**のが `any` との違いです。
 
 <Figure src={figCh17UnknownAny} alt="unknown は number・string・boolean・object すべてを含むが、typeof で絞り込むまで使えない。any は型チェックをやめる型" width={1150} height={470} />
 
@@ -43,9 +38,7 @@ if (typeof value === "string") {
 'value' is of type 'unknown'.
 ```
 
-`unknown` は「わからないから、確かめてから使ってね」という型です。外から来たデータ（ユーザーの入力や通信の結果）を受け取るときに向いています。
-
-オブジェクトかどうかは、次のように確かめられます。
+ユーザーの入力や通信の結果など、外から来たデータに向いています。オブジェクトかどうかは、次のように確かめます。
 
 ```ts
 function getName(value: unknown): string {
@@ -60,15 +53,13 @@ console.log(getName(42));
 ```
 
 - `typeof value === "object"` だけだと `null` も含まれるので、`value !== null` も確かめます。
-- `"name" in value` は「`value` に `name` というプロパティがあるか」を調べる式です。
+- `"name" in value` は、「`name` というプロパティがあるか」を調べます。
 
-<Hint>
-このような確認を毎回書くのは大変なので、実務では Zod のようなライブラリを使います（周辺知識編で扱います）。
-</Hint>
+実務では Zod のようなライブラリを使います（周辺知識編）。
 
 ## as：型アサーションの危険性
 
-`値 as 型` と書くと、TypeScriptに「この値はこの型だと**思って**」と伝えられます。これを**型アサーション**といいます。
+`値 as 型` は、「この値はこの型だと**思って**」と伝える書き方です。これを**型アサーション**といいます。
 
 ```ts
 type User = { name: string; age: number };
@@ -79,17 +70,11 @@ const user = data as User; // 「User だと思って」
 console.log(user.age.toFixed(1)); // 型エラーにならないが、age がないので実行時エラー
 ```
 
-`as` は型を**変換するのではなく、TypeScriptをだます**だけです。中身が本当にその型かどうかは確かめられません。
-間違っていれば、`any` と同じように実行時エラーになります。
-
-<Warning title="as を書きたくなったら">
-`as` を書きたくなったら、まず「絞り込みで確かめられないか」を考えましょう。
-`as const`（値をリテラル型として扱う書き方）のような安全な使い方もありますが、それ以外の `as` はなるべく避けます。
-</Warning>
+`as` は**TypeScriptをだます**だけで、中身は確かめられません。間違っていれば実行時エラーになるので、まず「絞り込みで確かめられないか」を考えましょう。
 
 ### 非 null アサーション !
 
-値のあとに `!` を付けると、「`null` や `undefined` ではないと思って」という意味になります。これも `as` の仲間で、間違っていれば実行時エラーです。
+値のあとの `!` は、「`null` や `undefined` ではないと思って」という意味です。これも、間違っていれば実行時エラーです。
 
 ```ts
 const names: string[] = [];
@@ -106,8 +91,7 @@ console.log(first.length); // 実行時エラー
 
 ## Utility Types
 
-TypeScriptには、すでにある型から新しい型を作る便利な型が用意されています。これを **Utility Types** といいます。
-どれもジェネリクス（「ジェネリクス入門」の章）で作られています。
+すでにある型から新しい型を作る、便利な型が用意されています。これを **Utility Types** といいます。
 
 ```ts
 type Todo = {
@@ -134,8 +118,6 @@ const counts: Record<string, number> = { apple: 3, orange: 5 };
 console.log(patch, preview, draft, counts);
 ```
 
-それぞれの型にマウスを乗せて、どんな型になっているか確かめてみましょう。
-
 よく使う場面は次のとおりです。
 
 - `Partial` … 「一部だけを更新する」ときの引数（例：設定の一部だけ変える）
@@ -154,12 +136,10 @@ console.log(updateTodo(todo, { done: true }));
 console.log(updateTodo(todo, { title: "夕飯の買い物" }));
 ```
 
-`Partial<Omit<Todo, "id">>` は「`id` 以外のプロパティを、好きなものだけ指定できる」型です。`id` を変えようとするとエラーになります。
+`Partial<Omit<Todo, "id">>` は「`id` 以外のプロパティを、好きなものだけ指定できる」型です。
 
 ## TypeScriptならではのポイント
 
 <TsPoint>
-型エラーは「ここが危ないよ」というサインです。`any` や `as` で型エラーが消えても、バグが消えたわけではありません。
-`any` や `as` で消すのではなく、`unknown` と絞り込み、Utility Types を使って
-**本当に正しい型**を付けましょう。それが、TypeScriptの力を最大限に引き出すコツです。
+`any` や `as` で型エラーが消えても、バグは消えていません。**本当に正しい型**を付けましょう。
 </TsPoint>

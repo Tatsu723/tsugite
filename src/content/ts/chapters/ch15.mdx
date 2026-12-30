@@ -2,9 +2,7 @@ import figCh15DiscriminatedUnion from '../figures/ch15-discriminated-union.png';
 
 ## 形の違うデータを1つの型で表す
 
-円と長方形の面積を求めるプログラムを考えます。円には「半径」、長方形には「幅と高さ」が必要で、データの形が違います。
-
-1つの型にすべてのプロパティを詰め込むと、どうなるでしょうか。
+円には「半径」、長方形には「幅と高さ」が必要です。1つの型にすべてを詰め込むと、どうなるでしょうか。
 
 ```ts
 type Shape = {
@@ -18,11 +16,11 @@ const s: Shape = { kind: "circle", width: 10 }; // 円なのに width？ 半径�
 console.log(s);
 ```
 
-「円なのに半径がない」「円なのに幅がある」といった、ありえないデータも作れてしまいます。
+「円なのに半径がない」といった、ありえないデータも作れてしまいます。
 
 ## 判別可能なユニオン
 
-そこで、**形ごとに別の型**を作り、ユニオン型でまとめます。それぞれの型に、種類を表す共通のプロパティ（**タグ**）を付けておくのがポイントです。
+**形ごとに別の型**を作り、種類を表す共通のプロパティ（**タグ**）を付けて、ユニオン型でまとめます。
 
 ```ts
 type Circle = { kind: "circle"; radius: number };
@@ -35,14 +33,13 @@ const c: Shape = { kind: "circle", width: 10 }; // エラー
 console.log(a, b);
 ```
 
-`kind` はリテラル型（`"circle"` や `"rect"`）なので、`kind: "circle"` なら `radius` が必要、と型で決まります。
-このように、タグで種類を見分けられるユニオン型を**判別可能なユニオン**（タグ付きユニオン）といいます。
+`kind: "circle"` なら `radius` が必要、と型で決まります。これを**判別可能なユニオン**（タグ付きユニオン）といいます。
 
 <Figure src={figCh15DiscriminatedUnion} alt="Shape = Circle | Rect の2つの型がタグ kind を持ち、switch (shape.kind) で型が絞り込まれる図" width={1080} height={440} />
 
 ## タグで絞り込む
 
-`kind` を switch 文や if 文で調べると、TypeScriptはそれがどの型なのかを判断して、**絞り込み**をしてくれます。
+`kind` を調べると、TypeScriptが型を**絞り込み**ます。
 
 ```ts
 type Circle = { kind: "circle"; radius: number };
@@ -64,8 +61,6 @@ console.log(area({ kind: "circle", radius: 1 }));
 console.log(area({ kind: "rect", width: 3, height: 4 }));
 ```
 
-種類ごとに、**その種類にあるプロパティだけ**を使えます。
-
 <Quiz
   q="上の area 関数の case 'rect': の中で、shape.radius と書くとどうなる？"
   choices={["型エラーになる", "undefined になる", "円の radius が使える"]}
@@ -75,11 +70,9 @@ console.log(area({ kind: "rect", width: 3, height: 4 }));
 
 ## never を使った網羅性チェック
 
-あとから新しい種類（たとえば三角形）を追加したとき、それを処理するコードを書き忘れないようにしたいところです。
-そのために使うのが **`never` 型**です。`never` は「ありえない」ことを表す、値が1つも入らない型です。
+新しい種類を追加したとき、処理の書き忘れを防ぐのが **`never` 型**です。値が1つも入らない、「ありえない」ことを表す型です。
 
-switch 文の `default` で、残った値を `never` 型の変数に入れておきます。すべての種類を case で処理していれば、`default` に来る値は「ありえない」ので、エラーにはなりません。
-では、`Shape` に三角形を足して、`area` に case を書き忘れるとどうなるでしょうか。
+`default` で残った値を `never` 型の変数に入れます。三角形を足して、case を書き忘れるとどうなるでしょうか。
 
 ```ts
 type Shape =
@@ -106,16 +99,11 @@ function area(shape: Shape): number {
 Type '{ kind: "triangle"; base: number; height: number; }' is not assignable to type 'never'.
 ```
 
-三角形の case がないので、`default` に三角形が来る可能性が生まれ、`never` に入れられずにエラーになります。
-これで、種類を追加したのに処理を書き忘れている場所を、TypeScriptが教えてくれます。
-
-<Hint title="throw について">
-`throw new Error(...)` はエラーを起こしてプログラムを止める命令です。「エラー処理」の章でくわしく学びます。
-</Hint>
+`default` に三角形が来る可能性があるので、エラーになります。`throw new Error(...)` は、エラーを起こして止める命令です（「エラー処理」の章）。
 
 ## 状態を表す
 
-判別可能なユニオンは、アプリの**状態**を表すのにも向いています。たとえば、データを読み込む処理には「読み込み中」「成功」「失敗」の3つの状態があります。
+アプリの**状態**を表すのにも向いています。
 
 ```ts
 type LoadState =
@@ -139,13 +127,10 @@ console.log(render({ status: "success", data: ["a", "b"] }));
 console.log(render({ status: "error", message: "通信に失敗しました" }));
 ```
 
-「成功したときだけ `data` がある」「失敗したときだけ `message` がある」ことが型で表されているので、
 読み込み中なのに `data` を使ってしまう、といった間違いが起きません。
 
 ## TypeScriptならではのポイント
 
 <TsPoint>
-判別可能なユニオンは「ありえない状態を、そもそも作れないようにする」型の設計方法です。
-`case "rectangle":` のようなタグの打ち間違いも、`never` を使えば処理の漏れも、型が見つけてくれます。
-この考え方は、周辺知識編の Rust の `enum` にもそのままつながります。
+「ありえない状態を、そもそも作れないようにする」型の設計方法です。
 </TsPoint>
