@@ -51,7 +51,11 @@ __expectType<__Equal<Product["price"], number>>();
 __expectType<__Equal<ReturnType<Product["label"]>, string>>();
 __expectType<__Equal<Parameters<Product["label"]>, []>>();`,
     expectedOutput: 'ノート（150円）',
-    hints: ['`name: string;` のようにプロパティを書きます。', 'メソッドは `label(): string;` と書きます。'],
+    hints: [
+      'interface には、「どんなプロパティとメソッドを持つか」だけを書きます。中身は書きません。',
+      'プロパティは `名前: 型;`、メソッドは `名前(引数): 戻り値の型;` と書きます。',
+      '`interface Product { name: ＿＿; price: ＿＿; label(): ＿＿; }` の形です。',
+    ],
   },
   {
     id: 'ch16-2',
@@ -168,8 +172,9 @@ console.log(r.name, r.area(), r.perimeter());
       { expr: 'new Rectangle(10, 1).area()', expected: '10' },
     ],
     hints: [
-      'コンストラクタで幅と高さを受け取ります。`constructor(private width: number, private height: number) {}` と書くと短く書けます。',
-      '`area()` と `perimeter()` の中では `this.width` と `this.height` を使います。',
+      '幅と高さは、`new Rectangle(3, 4)` のときに受け取って、メソッドの中で使えるように覚えておきます。',
+      '`constructor(private x: number) {}` のように書くと、受け取った値をそのままプロパティにできます。',
+      '`area()` と `perimeter()` の中では、`this.＿＿` で覚えておいた値を取り出して計算します。',
     ],
   },
   {

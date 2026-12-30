@@ -104,8 +104,9 @@ export function createUser(id: number, name: string): User {
     },
     expectedOutput: '1: 佐藤\n2: 鈴木',
     hints: [
-      '`User` は `types.ts` に、`createUser` は `users.ts` にあります。`users.ts` の1行目も参考になります。',
-      '`import type { User } from "./types";` と `import { createUser } from "./users";` の2行を書きます。',
+      '`main.ts` で使っているのに、`main.ts` に書かれていない名前を探しましょう。',
+      '`User` は `types.ts` に、`createUser` は `users.ts` にあります。`users.ts` の1行目が参考になります。',
+      '`import type { ＿＿ } from "./＿＿";` と `import { ＿＿ } from "./＿＿";` の2行を書きます。',
     ],
   },
   {
@@ -178,9 +179,9 @@ export function total(items: CartItem[]): number {
     },
     expectedOutput: 'ノート × 3\nペン × 2\n合計: 1,250円',
     hints: [
-      '`cart.ts` の `type` と `function` の前に `export` を付けます。',
-      '`main.ts` では `import { total } from "./cart";`、`import type { CartItem } from "./cart";`、`import { yen } from "./format";` を書きます（1行目と2行目は `import { total, type CartItem } from "./cart";` とまとめても書けます）。',
+      'ほかのファイルから使うものには `export` が必要です。`cart.ts` の `type` と `function` を見てみましょう。',
       '`total` の中身は、「配列メソッドとコールバック」の章の `reduce` で書けます。',
+      '`main.ts` では `import { total, type CartItem } from "./＿＿";` と `import { ＿＿ } from "./＿＿";` を書きます。',
     ],
   },
 ];

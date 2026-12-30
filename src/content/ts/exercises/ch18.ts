@@ -94,9 +94,9 @@ console.log(addTodo(sample, "部屋の掃除"));
       { expr: '(addTodo(sample, "部屋の掃除"), sample.todos.length)', expected: '2' },
     ],
     hints: [
-      '新しい ToDo は `{ id: state.nextId, title, status: "active" }` です。型を `Todo` と明示しておくと安全です。',
-      '新しい状態は `{ todos: [...state.todos, todo], nextId: state.nextId + 1 }` で作れます。',
-      '空のタイトルの判定は `title.trim() === ""` です。',
+      '手順は3つです。空のタイトルなら元の状態を返す、新しい ToDo を作る、新しい状態を作って返す。',
+      '空かどうかは `title.trim()` で調べます。新しい配列は `push` ではなくスプレッド構文で作ります。',
+      '`const todo: Todo = { id: ＿＿, title, status: ＿＿ };` を作り、`return { todos: [＿＿], nextId: ＿＿ };` で返します。',
     ],
   },
   {
@@ -145,9 +145,9 @@ console.log(removeTodo(sample, 2));
       { expr: '(removeTodo(sample, 1), sample.todos.length)', expected: '2' },
     ],
     hints: [
-      '`completeTodo` は `map` で、`removeTodo` は `filter` で新しい配列を作ります。',
-      '完了にするときは、`{ ...t, status: "done" }` ではなく `{ id: t.id, title: t.title, status: "done", completedAt: at }` と書くと、型エラーになりにくくなります。',
-      '`map` のコールバックの戻り値の型を `(t): Todo => ...` と書いておくと、TypeScriptが `Todo` として正しいか確かめてくれます。',
+      '`completeTodo` は「1つだけ変えた配列」、`removeTodo` は「1つ除いた配列」を作ります。それぞれ、どの配列メソッドが合うでしょうか。',
+      '変えるのは「ID が同じ」**かつ**「未完了」のものだけです。`map` のコールバックの戻り値の型を `(t): Todo => ...` と書いておくと、TypeScriptが正しい形かを確かめてくれます。',
+      '完了した ToDo は `{ id: ＿＿, title: ＿＿, status: "done", completedAt: ＿＿ }` の形です。`nextId` は、そのまま引き継ぎます。',
     ],
   },
   {
@@ -191,9 +191,9 @@ console.log(formatList({ todos: [], nextId: 1 }));
 `,
     expectedOutput: '[ ] 1. 牛乳を買う\n[x] 2. レポートを書く（2026-11-27 完了）\nToDoはありません',
     hints: [
-      '`formatTodo` は `switch (todo.status)` で場合分けします。`completedAt` は `case "done":` の中でだけ使えます。',
-      '配列の要素を区切り文字でつなげるには `配列.join("\\n")` を使います。',
-      '`state.todos.map(formatTodo).join("\\n")` のように、関数をそのままコールバックとして渡せます。',
+      '`formatTodo` は、`status` によって形が変わります。`completedAt` は、完了しているときだけ使えます。',
+      '配列の要素を区切り文字でつなげるには `配列.join("\\n")` を使います。`formatList` では、先に0件の場合を処理しましょう。',
+      '`state.todos.map(＿＿).join(＿＿)` の形です。用意した関数は、名前だけでコールバックとして渡せます。',
     ],
   },
   {
@@ -274,9 +274,9 @@ console.log(formatList(finalState));
     ],
     typeTests: `__expectType<__Equal<Command["type"], "add" | "complete" | "remove">>();`,
     hints: [
-      '`Command` は、3つのオブジェクト型を `|` でつないだ判別可能なユニオンです。',
+      '`Command` は、3つのオブジェクト型を `|` でつないだ判別可能なユニオンです。タグは `type` です。',
       '`apply` では `switch (command.type)` で場合分けし、それぞれ用意済みの関数を呼び出して返します。',
-      '`default: { const unreachable: never = command; throw new Error(...); }` で網羅性チェックができます。',
+      '網羅性チェックは、`default` の中で `const unreachable: ＿＿ = command;` と書きます。書き方は「判別可能なユニオン」の章で確かめましょう。',
     ],
   },
 ];

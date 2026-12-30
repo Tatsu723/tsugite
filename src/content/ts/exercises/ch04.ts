@@ -89,9 +89,9 @@ console.log(\`公開中: \${isPublished}\`);
 __expectType<__Equal<typeof pages, number>>();`,
     expectedOutput: '『TypeScript入門』は240ページ\n公開中: true',
     hints: [
+      '変数を1つ作るたびに、「名前」「型」「値」の3つを決めます。',
       '`const 変数名: 型 = 値;` の形で書きます。',
-      '型注釈を付けずに `const title = "TypeScript入門";` と書くと、型は `string` ではなくリテラル型 `"TypeScript入門"` になってしまいます。',
-      '`const title: string = "TypeScript入門";` のように書きます。',
+      '型注釈を付けずに `const title = "TypeScript入門";` と書くと、型は `string` ではなくリテラル型 `"TypeScript入門"` になってしまいます。変数名のあとの `: 型` を忘れていないか確かめましょう。',
     ],
   },
 ];

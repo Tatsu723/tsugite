@@ -119,8 +119,9 @@ main();
     })),
     forbid: { any: true, assertion: true },
     hints: [
+      'ボディは送った人しだいなので、`unknown` で受け取って、使う前に確かめます。',
       '「型の抜け穴と道具」の章の `getName` と同じように、`typeof`、`!== null`、`in` で1つずつ絞り込みます。',
-      '余計なプロパティを混ぜて返さないよう、`body` をそのまま返さず `{ name: body.name, price: body.price }` を返します。',
+      '返すのは `{ name: ＿＿, price: ＿＿ }` の形の新しいオブジェクトです。`body` をそのまま返すと、余計なプロパティまで混ざってしまいます。',
     ],
   },
 ];

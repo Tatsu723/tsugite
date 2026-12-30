@@ -57,8 +57,8 @@ export function ExerciseCard({ exercise: ex, index, children }: Props) {
 
   const hintsSeen = p.hintsSeen[ex.id] ?? 0;
   const solved = !!p.solved[ex.id];
-  // 解答例は一度提出するか、ヒントを見たあとに開ける（仕様書 3.2）
-  const canOpenSolution = !!p.submitted[ex.id] || hintsSeen > 0;
+  // 解答例は一度提出したあとに開ける。ヒントを見ただけでは開かない（先に自分で考えてもらうため）
+  const canOpenSolution = !!p.submitted[ex.id];
 
   // ライブラリの型を読み込んでからエディタを出す（読み込む前だと、import がすべて型エラーに見えてしまう）
   useEffect(() => {
@@ -218,7 +218,7 @@ export function ExerciseCard({ exercise: ex, index, children }: Props) {
       )}
       {!canOpenSolution && (
         <p className="solution-lock-note" id={`${ex.id}-solution-note`}>
-          解答例は、一度提出するかヒントを見ると開けます。
+          解答例は、一度提出すると開けます。
         </p>
       )}
 

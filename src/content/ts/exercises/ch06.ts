@@ -32,7 +32,8 @@ console.log(\`最高点: \${max}\`);
     expectedOutput: '最高点: 95',
     hints: [
       '`max` には「今までで一番大きい点数」を入れておきます。',
-      'for...of で1つずつ見て、`max` より大きい点数があれば `max` を更新します。',
+      'for...of で1つずつ見ていきます。`max` を書き換えるのは、どんなときでしょうか。',
+      '`for (const score of scores) { if (＿＿) { max = ＿＿; } }` の形です。',
     ],
   },
   {
@@ -63,7 +64,11 @@ const average: number = total / scores.length;
 console.log(\`合計: \${total} / 平均: \${average}\`);
 `,
     expectedOutput: '合計: 410 / 平均: 82',
-    hints: ['要素の数は `scores.length` で求められます。', '`const average: number = total / scores.length;`'],
+    hints: [
+      '平均は「合計 ÷ 要素の数」です。',
+      '要素の数は、数を直接書かずに配列の `length` で求めます。',
+      '`const average: number = ＿＿ / ＿＿;` の形です。',
+    ],
   },
   {
     id: 'ch06-3',
@@ -122,7 +127,11 @@ for (const n of numbers) {
 console.log(evens);
 `,
     expectedOutput: '[ 2, 4, 6 ]',
-    hints: ['偶数は「2で割った余りが0」の数です。', '条件に合う要素だけ `evens.push(n)` で追加します。'],
+    hints: [
+      '偶数は「2で割った余りが0」の数です。',
+      '1つずつ見て、条件に合う要素だけを `push` で `evens` に追加します。',
+      '`for (const n of 配列) { if (＿＿) { evens.push(＿＿); } }` の形です。',
+    ],
   },
 ];
 

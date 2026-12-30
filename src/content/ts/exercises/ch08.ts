@@ -71,8 +71,9 @@ console.log(\`\${item.name}：\${item.total()}円\`);
       { expr: '({ name: "消しゴム", price: 80, count: 0, total: item.total }).total()', expected: '0' },
     ],
     hints: [
-      'メソッドの中では、`this.price` で「このオブジェクトの price」を取り出せます。',
-      '`return this.price * this.count;` と書きます。',
+      '合計金額は「単価 × 個数」です。どちらも、このオブジェクトのプロパティに入っています。',
+      'メソッドの中では、`this.プロパティ名` で「このオブジェクトのプロパティ」を取り出せます。',
+      '`return this.＿＿ * this.＿＿;` の形です。',
     ],
   },
   {
@@ -111,7 +112,11 @@ counter.increment();
 console.log(counter.count);
 `,
     expectedOutput: '3',
-    hints: ['メソッドの中では `this.count` で「このオブジェクトの count」を使えます。', '`this.count = this.count + 1;` と書きます。'],
+    hints: [
+      '今の `count` より1大きい数を、もう一度 `count` に入れます。',
+      'メソッドの中では `this.count` で「このオブジェクトの count」を使えます。',
+      '`this.count = ＿＿;` の形です。',
+    ],
   },
 ];
 

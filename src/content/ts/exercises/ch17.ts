@@ -38,7 +38,11 @@ __expectType<__Equal<Parameters<typeof greet>[0], User>>();
 __expectType<__Equal<ReturnType<typeof greet>, string>>();`,
     expectedOutput: 'こんにちは、佐藤さん（20歳）',
     forbid: { any: true },
-    hints: ['`type User = { name: string; age: number };` と書きます。', '`greet` の引数を `User`、戻り値を `string` にすると、`user.aeg` が型エラーになります。'],
+    hints: [
+      'まず `User` 型の `any` をやめて、プロパティの名前と型を書きます。',
+      '次に、`greet` の引数と戻り値の `any` を、正しい型に変えます。',
+      'すると、`greet` の中に型エラーが出ます。`User` 型にないプロパティを使っていないか、つづりを見比べましょう。',
+    ],
   },
   {
     id: 'ch17-2',
@@ -126,7 +130,11 @@ console.log(update);
 __expectType<__Equal<TodoUpdate, { title?: string; done?: boolean }>>();`,
     expectedOutput: '1: 買い物\n{ done: true }',
     forbid: { any: true },
-    hints: ['取り出すのは `Pick<Todo, "id" | "title">` です。', '`Omit<Todo, "id">` で id を取り除き、それを `Partial< >` で囲みます。'],
+    hints: [
+      '`Pick` は「選んで残す」、`Omit` は「取り除く」、`Partial` は「すべてオプショナルにする」です。',
+      '`Pick<型, "名前" | "名前">`、`Omit<型, "名前">` の形で書きます。',
+      '`TodoUpdate` は2つを組み合わせます：`Partial<＿＿>` の中に、`id` を取り除いた型を書きます。',
+    ],
   },
   {
     id: 'ch17-4',
@@ -162,7 +170,11 @@ console.log(updateTodo(todo, { done: true }));
     typeTests: `type __Patch = Parameters<typeof updateTodo>[1];
 __expectType<__Equal<__Patch, Partial<Omit<Todo, "id">>>>();`,
     forbid: { any: true },
-    hints: ['第2引数の型は、前の問題の `TodoUpdate` と同じ形にします。', 'スプレッド構文で `{ ...todo, ...patch }` と書くと、あとに書いた `patch` の値で上書きされます。'],
+    hints: [
+      '第2引数は「`id` を除いた、一部だけのプロパティ」です。前の問題の `TodoUpdate` と同じ考え方です。',
+      '新しいオブジェクトは、スプレッド構文で作れます。あとに書いたほうの値で上書きされます。',
+      '`return { ...＿＿, ...＿＿ };` の形です。どちらを先に書けばよいでしょうか。',
+    ],
   },
 ];
 

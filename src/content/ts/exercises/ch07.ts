@@ -26,7 +26,11 @@ console.log(double(4));
       { expr: 'double(-3)', expected: '-6' },
       { expr: 'double(1.5)', expected: '3' },
     ],
-    hints: ['引数 `n` を使って計算し、`return` で返します。', '`return n * 2;`'],
+    hints: [
+      '関数は「受け取った値を使って計算し、結果を返す」ものです。',
+      '受け取った値は引数 `n` に入っています。結果を返すには `return` を使います。',
+      '`return ＿＿;` の `＿＿` に、`n` を2倍する式を書きます。',
+    ],
   },
   {
     id: 'ch07-2',
@@ -59,7 +63,11 @@ console.log(average([72, 95, 88, 64, 91]));
       { expr: 'average([72, 95, 88, 64, 91])', expected: '82' },
       { expr: 'average([1, 2])', expected: '1.5' },
     ],
-    hints: ['まず合計を求め、要素の数 `numbers.length` で割ります。', '合計は本文の `sum` 関数と同じ方法で求められます。'],
+    hints: [
+      '平均は「合計 ÷ 要素の数」です。2つの手順に分けて考えましょう。',
+      '合計は、本文の `sum` 関数と同じ方法で求められます。要素の数は配列の `length` です。',
+      '`let total: number = 0;` を用意し、`for (const n of numbers) { ＿＿ }` で足してから、`return ＿＿;` します。',
+    ],
   },
   {
     id: 'ch07-3',
@@ -90,7 +98,8 @@ console.log(isAdult(15));
     typeTests: `__expectType<__Equal<ReturnType<typeof isAdult>, boolean>>();`,
     hints: [
       '戻り値の型は `): boolean` と書きます。',
-      '`age >= 18` という比較そのものが `true` か `false` になるので、if 文を使わずに `return age >= 18;` と書けます。',
+      '`5 > 3` のような比較の結果は、それ自体が `true` か `false` です。',
+      'if 文は使わなくても書けます。比較の式を、そのまま `return` してみましょう。',
     ],
   },
   {
@@ -122,7 +131,11 @@ console.log(greet("佐藤", "おはよう"));
       { expr: 'greet("佐藤", "おはよう")', expected: '"おはよう、佐藤さん"' },
       { expr: 'greet("鈴木", "こんばんは")', expected: '"こんばんは、鈴木さん"' },
     ],
-    hints: ['引数に `= 値` を付けると、デフォルト引数になります。', '`greeting: string = "こんにちは"`'],
+    hints: [
+      '引数が省略されたときに使う値を、引数のところに書いておけます。',
+      '本文の「デフォルト引数」のとおり、引数の型のあとに `= 値` を付けます。',
+      '`引数名: 型 = ＿＿` の形です。',
+    ],
   },
   {
     id: 'ch07-4',
@@ -152,8 +165,9 @@ console.log(greet("佐藤", "おはよう"));
       { expr: 'countAbove([60, 60, 59], 60)', expected: '2' },
     ],
     hints: [
-      '`function countAbove(scores: number[], line: number): number { ... }` の形で宣言します。',
-      '数える用の変数を `0` で用意して、条件に合うたびに `count++` します。',
+      '「条件に合うものがいくつあるか」は、数える用の変数を `0` で用意して、合うたびに1増やすと求められます。',
+      '引数は2つです。`function countAbove(scores: 型, line: 型): 型 { ... }` の3つの型を考えましょう。',
+      '`for (const score of scores) { if (＿＿) { count++; } }` のあとで、`count` を返します。「以上」に注意しましょう。',
     ],
   },
 ];

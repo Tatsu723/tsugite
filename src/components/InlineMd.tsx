@@ -38,7 +38,9 @@ export function InlineMd({ text }: { text: string }) {
 }
 
 function inline(s: string) {
-  return s.split(/(`[^`]+`|\*\*[^*]+\*\*)/).map((part, i) => {
+  // 中にバッククォートを含むコードは、Markdown と同じく `` `...` `` のように2つで囲む
+  return s.split(/(`` .+? ``|`[^`]+`|\*\*[^*]+\*\*)/).map((part, i) => {
+    if (part.startsWith('`` ') && part.endsWith(' ``')) return <code key={i}>{part.slice(3, -3)}</code>;
     if (part.startsWith('`') && part.endsWith('`')) return <code key={i}>{part.slice(1, -1)}</code>;
     if (part.startsWith('**') && part.endsWith('**')) return <strong key={i}>{part.slice(2, -2)}</strong>;
     return <Fragment key={i}>{part}</Fragment>;

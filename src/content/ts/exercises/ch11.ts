@@ -26,7 +26,11 @@ console.log(displayName(null));
       { expr: 'displayName(null)', expected: '"名無し"' },
       { expr: 'displayName("")', expected: '""' },
     ],
-    hints: ['`name` が `null` かもしれないので、そのまま `string` として返すとエラーになります。', '`??` を使うと1行で書けます。空文字列 `""` はそのまま返すことに注意しましょう。'],
+    hints: [
+      '`name` が `null` かもしれないので、そのまま `string` として返すとエラーになります。',
+      '「`null` のときだけ別の値を使う」には `??` が使えます。空文字列 `""` は、そのまま返ります。',
+      '`return name ?? ＿＿;` の形です。',
+    ],
   },
   {
     id: 'ch11-2',
@@ -64,7 +68,11 @@ for (const user of users) {
 }
 `,
     expectedOutput: '佐藤: 東京都\n鈴木: 未登録',
-    hints: ['`user.address` は `undefined` かもしれません。`user.address?.prefecture` と書きます。', '`?.` の結果が `undefined` のときの既定値を `?? "未登録"` で決めます。'],
+    hints: [
+      '`user.address` は `undefined` かもしれないので、`.prefecture` をそのまま続けるとエラーになります。',
+      '「なければ `undefined`、あれば中のプロパティ」と書ける `?.` と、既定値を決める `??` を組み合わせます。',
+      '`user.address＿＿prefecture ＿＿ "未登録"` の形です。',
+    ],
   },
   {
     id: 'ch11-3',
@@ -97,7 +105,11 @@ console.log(firstLong(["a", "bb"]));
       { expr: 'firstLong([])', expected: 'undefined' },
       { expr: 'firstLong(["apple"])', expected: '"apple"' },
     ],
-    hints: ['見つかった時点で `return word;` すると、そこで関数が終わります。', 'for 文を最後まで回っても見つからなければ、`return undefined;` します。'],
+    hints: [
+      '1つずつ見て、条件に合う単語が見つかったら、その時点で返します。`return` すると、そこで関数が終わります。',
+      '文字数は `word.length` で求められます。',
+      '`for (const word of words) { if (＿＿) { return ＿＿; } }` のあと、最後まで見つからなかったときの `return` を書きます。',
+    ],
   },
   {
     id: 'ch11-4',
@@ -142,7 +154,11 @@ console.log(resolveConfig({ port: 8080 }));
       { expr: 'resolveConfig({ host: "example.com" })', expected: '({ port: 3000, host: "example.com" })' },
       { expr: 'resolveConfig({ port: 0 })', expected: '({ port: 0, host: "localhost" })' },
     ],
-    hints: ['`host` は `string | undefined` なので、そのままでは `string` のプロパティに入れられません。', '`||` だと `0` のときも既定値になってしまいます。`??` を使いましょう。'],
+    hints: [
+      '`host` は `string | undefined` なので、そのままでは `string` のプロパティに入れられません。',
+      '既定値を決める書き方には `||` と `??` があります。`port` が `0` のとき、`||` だとどうなるでしょうか。',
+      '`return { port: config.port ＿＿ 3000, host: ＿＿ };` の形です。',
+    ],
   },
 ];
 

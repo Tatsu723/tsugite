@@ -40,9 +40,9 @@ console.log(countWords("to be or not to be"));
       { expr: 'countWords("x  x")', expected: 'new Map([["x", 2]])' },
     ],
     hints: [
-      '`text.split(" ")` で単語の配列にし、for...of で1つずつ見ます。',
-      '`counts.get(word)` は `number | undefined` です。`(counts.get(word) ?? 0) + 1` で「なければ0として1足す」になります。',
-      '空白が2つ続くと、`split` の結果に `""` が入ります。`if (word === "") continue;` で飛ばしましょう。',
+      '文章を単語に分けて1つずつ見ながら、その単語の回数を1増やします。空文字列は飛ばします。',
+      '`counts.get(word)` は `number | undefined` です。まだ出ていない単語は、0回と考えます。',
+      '`counts.set(word, (counts.get(word) ?? ＿＿) + ＿＿);` の形です。',
     ],
   },
   {
@@ -72,8 +72,9 @@ console.log(uniqueSorted([3, 1, 3, 2, 1]));
       { expr: '(() => { const a = [2, 1]; uniqueSorted(a); return a; })()', expected: '[2, 1]' },
     ],
     hints: [
-      '`[...new Set(nums)]` で重複のない新しい配列が作れます。',
-      '数値を小さい順に並べるには `.sort((a, b) => a - b)` を使います（引数なしの `sort()` は文字列として並べるので、`100` が `9` より前に来てしまいます）。',
+      '「重複を取り除く」と「小さい順に並べる」の2つに分けて考えます。',
+      '重複は `Set` に入れると消えます。引数なしの `sort()` は文字列として並べるので、`100` が `9` より前に来てしまいます。',
+      '`[...new Set(＿＿)].sort((a, b) => ＿＿)` の形です。',
     ],
   },
   {
@@ -101,7 +102,11 @@ console.log(formatDate(new Date(2026, 10, 27)));
       { expr: 'formatDate(new Date(2026, 0, 1))', expected: '"2026年1月1日（木）"' },
       { expr: 'formatDate(new Date(2025, 11, 31))', expected: '"2025年12月31日（水）"' },
     ],
-    hints: ['月は `getMonth() + 1` にします。', '曜日は `days[date.getDay()]` で取り出せます。'],
+    hints: [
+      '年・月・日・曜日を、それぞれ `Date` のメソッドで取り出します。',
+      '`getMonth()` は 0 から始まる（1月が 0）ので、そのままでは1つずれます。',
+      '曜日は、`"日"` から `"土"` までの配列を用意して、`days[＿＿]` で取り出します。',
+    ],
   },
   {
     id: 'ch20-4',
