@@ -2,10 +2,7 @@ import figOneCodebase from '../figures/x20-one-codebase.png';
 
 ## 同じコードでスマートフォンへ
 
-「Tauri入門」の章で見たように、Tauri はデスクトップだけでなく、**iOS と Android** のネイティブアプリも作れます（Tauri 2 から）。
-「Tauri入門」「Rust入門（Tauriに必要な範囲）」の章で作った React の画面と Rust のコマンドを、ほとんどそのまま使えます。
-
-ただし、スマートフォンのアプリを作るには、それぞれの OS の公式の開発ツールが必要です。
+Tauri は、**iOS と Android** のアプリも作れます。これまでに作った画面と Rust のコマンドを、ほとんどそのまま使えます。必要なのは、OS の公式の開発ツールです。
 
 - **Android**：Android Studio（Windows / macOS / Linux で使える）
 - **iOS**：Xcode（**macOS でしか使えない**）
@@ -14,7 +11,7 @@ import figOneCodebase from '../figures/x20-one-codebase.png';
 
 ## Android 向けの準備
 
-1. **Android Studio** をインストールし、SDK Manager から Android SDK、NDK、Command-line Tools を入れる
+1. **Android Studio** の SDK Manager から、Android SDK、NDK、Command-line Tools を入れる
 2. 環境変数 `JAVA_HOME`、`ANDROID_HOME`、`NDK_HOME` を設定する（Tauri の公式サイトの手順どおりに）
 3. Rust に Android 向けのコンパイル先を追加する
 
@@ -29,7 +26,7 @@ $ npm run tauri android init
 $ npm run tauri android dev
 ```
 
-Android Studio のエミュレーター（パソコンの中で動く仮想のスマートフォン）か、USB でつないだ実機でアプリが起動します。
+エミュレーター（仮想のスマートフォン）か、USB でつないだ実機でアプリが起動します。
 
 ## iOS 向けの準備（macOS のみ）
 
@@ -42,24 +39,18 @@ $ npm run tauri ios init
 $ npm run tauri ios dev
 ```
 
-iOS シミュレーターでアプリが起動します。実機で動かすには、Apple のアカウントでの署名の設定が必要です。
+シミュレーターでアプリが起動します。実機で動かすには、Apple のアカウントでの署名が必要です。
 
 ## 開発サーバーとネットワーク
 
-スマートフォンのアプリは、パソコンとは**別の端末**です。開発中、アプリはパソコンで動いている Vite の開発サーバーから画面を読み込むため、
-同じネットワークからアクセスできるように設定する必要があります。
-
-`npm create tauri-app` で作ったプロジェクトの `vite.config.ts` には、そのための設定（`TAURI_DEV_HOST` を使う部分）が最初から入っています。
-自分で書き換えて消さないようにしましょう。
+開発中、アプリはパソコンの開発サーバーから画面を読み込みます。`vite.config.ts` にはそのための設定（`TAURI_DEV_HOST` の部分）が入っているので、消さないようにしましょう。
 
 ## スマートフォン向けの画面
 
-パソコンとスマートフォンでは、画面の大きさも操作方法も違います。
-
-- **レスポンシブにする**：「HTML / CSS」の章のメディアクエリで、狭い画面のレイアウトを用意する
-- **指で押しやすく**：ボタンは 44px 四方以上（「UI/UXデザイン」の章）
-- **ホバーに頼らない**：スマートフォンには「マウスを乗せる」操作がない
-- **画面の端に注意**：iPhone のノッチや角の丸みに要素が隠れないように、`env(safe-area-inset-top)` などで余白を取る
+- **レスポンシブにする**：狭い画面のレイアウトを用意する
+- **指で押しやすく**：ボタンは 44px 四方以上にする
+- **ホバーに頼らない**：「マウスを乗せる」操作がない
+- **画面の端に注意**：ノッチに隠れないように、`env(safe-area-inset-top)` などで余白を取る
 
 ```css
 .app-header {
@@ -67,12 +58,11 @@ iOS シミュレーターでアプリが起動します。実機で動かすに�
 }
 ```
 
-HTML の `head` には、「HTML / CSS」の章で学んだ viewport の設定も必要です。
+HTML の `head` には、viewport の設定も必要です。
 
 ## OS ごとの違いに対応する
 
-プラグイン（「Tauri入門」の章）の多くはスマートフォンでも使えますが、一部はデスクトップ専用だったり、動きが違ったりします。
-`@tauri-apps/plugin-os` で、今どの OS で動いているかを調べられます。
+プラグインの一部はデスクトップ専用です。`@tauri-apps/plugin-os` で、今の OS を調べられます。
 
 ```tsx
 import { platform } from "@tauri-apps/plugin-os";
@@ -81,7 +71,7 @@ const os = platform(); // "ios" | "android" | "macos" | "windows" | "linux" な�
 const isMobile = os === "ios" || os === "android";
 ```
 
-スマートフォンでよく使うプラグインには、次のようなものがあります。
+スマートフォンでは、次のプラグインをよく使います。
 
 - `notification`：通知
 - `barcode-scanner`：QR コードの読み取り
@@ -90,7 +80,6 @@ const isMobile = os === "ios" || os === "android";
 
 <Note title="Rust のコードを共有する">
 `src-tauri/src/lib.rs` に書いたコマンドは、デスクトップでもスマートフォンでも同じように動きます。
-Tauri のテンプレートで、アプリの開始処理が `main.rs` ではなく `lib.rs` の `run` 関数に書かれているのは、スマートフォン向けにも同じコードを使うためです。
 </Note>
 
 ## ビルドと公開
@@ -102,12 +91,11 @@ $ npm run tauri ios build       # .ipa を作る
 
 ストアで公開するには、それぞれの開発者登録が必要です。
 
-- **Google Play**：Google Play Console に登録（登録時に料金がかかる）。`.aab` ファイルをアップロードする
-- **App Store**：Apple Developer Program に登録（年会費がかかる）。Xcode や App Store Connect から提出し、審査を受ける
+- **Google Play**：Google Play Console に登録し（登録料がかかる）、`.aab` ファイルをアップロードする
+- **App Store**：Apple Developer Program に登録し（年会費がかかる）、審査を受ける
 
 <Hint title="まずは自分のスマートフォンで">
-ストアに公開しなくても、Android なら `.apk` ファイルを自分の端末に直接インストールして使えます。
-まずは自分や家族が毎日使う小さなアプリを作り、実際に使いながら改善していきましょう。
+Android なら、`.apk` ファイルを自分の端末に直接インストールして使えます。まずは、自分が毎日使う小さなアプリを作ってみましょう。
 </Hint>
 
 <Quiz

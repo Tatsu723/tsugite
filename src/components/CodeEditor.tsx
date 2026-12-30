@@ -18,7 +18,12 @@ type Props = {
   readOnly?: boolean;
 };
 
-const LINE_HEIGHT = 20;
+// global.css の --code-size / --code-line とそろえる
+const FONT_SIZE = 16;
+const LINE_HEIGHT = 24;
+// 狭い画面では、1行目が「コピー」ボタンと重ならないように上の余白を広げる
+const PADDING_TOP = window.matchMedia('(max-width: 640px)').matches ? 40 : 12;
+const PADDING_BOTTOM = 12;
 
 // エディタの背景をページのコード背景（--c-editor-bg）とそろえる
 monaco.editor.defineTheme('daizen-light', {
@@ -75,7 +80,7 @@ export function CodeEditor({ basePath, files, support, onChange, onReady, readOn
     };
   }, [basePath]);
 
-  const height = Math.min(Math.max(lines, 4), 28) * LINE_HEIGHT + 24;
+  const height = Math.min(Math.max(lines, 4), 28) * LINE_HEIGHT + PADDING_TOP + PADDING_BOTTOM;
   const current = models?.[active];
 
   return (
@@ -106,14 +111,14 @@ export function CodeEditor({ basePath, files, support, onChange, onReady, readOn
             keepCurrentModel
             options={{
               readOnly,
-              fontSize: 14,
+              fontSize: FONT_SIZE,
               lineHeight: LINE_HEIGHT,
               tabSize: 2,
               minimap: { enabled: false },
               scrollBeyondLastLine: false,
               automaticLayout: true,
               fixedOverflowWidgets: true,
-              padding: { top: 12, bottom: 12 },
+              padding: { top: PADDING_TOP, bottom: PADDING_BOTTOM },
               renderLineHighlight: 'none',
               overviewRulerLanes: 0,
               scrollbar: { alwaysConsumeMouseWheel: false },

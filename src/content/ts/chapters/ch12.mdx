@@ -2,10 +2,7 @@ import figCh12MapFilterReduce from '../figures/ch12-map-filter-reduce.png';
 
 ## コールバック関数
 
-「型エイリアス」の章で、関数を引数として渡せることを学びました。このように**引数として渡す関数**を**コールバック関数**といいます。
-
-配列には、コールバック関数を受け取って便利な処理をしてくれる**メソッド**（「オブジェクト」の章）がたくさん用意されています。
-まずは一番シンプルな `forEach` から見ていきましょう。
+**引数として渡す関数**を**コールバック関数**といいます。配列には、コールバック関数を受け取る便利な**メソッド**がたくさんあります。
 
 ```ts
 const fruits: string[] = ["りんご", "みかん", "ぶどう"];
@@ -15,14 +12,13 @@ fruits.forEach((fruit) => {
 });
 ```
 
-`forEach` は、配列の要素を1つずつコールバック関数に渡して呼び出します。for...of 文と同じ働きです。
-コールバック関数の引数 `fruit` には型を書いていませんが、`string[]` の要素なので `string` と推論されます。
+`forEach` は、要素を1つずつコールバック関数に渡します。引数 `fruit` の型は `string` と推論されます。
 
 <Figure src={figCh12MapFilterReduce} alt="[100, 250, 380] に map・filter・reduce を使ったときの結果を並べた図" width={1180} height={500} />
 
 ## map：すべての要素を変換する
 
-`map` は、すべての要素をコールバック関数で変換した**新しい配列**を作ります。
+すべての要素を変換した**新しい配列**を作ります。
 
 ```ts
 const prices: number[] = [100, 250, 380];
@@ -37,7 +33,7 @@ console.log(prices); // 元の配列は変わらない
 
 ## filter：条件に合う要素だけを残す
 
-`filter` は、コールバック関数が `true` を返した要素だけを集めた新しい配列を作ります。
+`true` を返した要素だけを集めた、新しい配列を作ります。
 
 ```ts
 const scores: number[] = [72, 45, 88, 30, 91];
@@ -48,7 +44,7 @@ console.log(passed);
 
 ## find：条件に合う最初の要素を探す
 
-`find` は、コールバック関数が `true` を返した**最初の1つ**を返します。見つからなければ `undefined` を返します。
+`true` を返した**最初の1つ**を返します。見つからなければ `undefined` です。
 
 ```ts
 type User = { id: number; name: string };
@@ -63,8 +59,7 @@ console.log(found);
 console.log(users.find((user) => user.id === 99));
 ```
 
-`found` にマウスを乗せると、型が `User | undefined` になっています。見つからない可能性があるからです。
-そのまま `found.name` と書くと型エラーになるので、「null と undefined」の章で学んだ `?.` や `??` を組み合わせます。
+`found` の型は `User | undefined` なので、`?.` や `??` を組み合わせます。
 
 ```ts
 type User = { id: number; name: string };
@@ -76,7 +71,7 @@ console.log(userName);
 
 ## reduce：すべての要素を1つの値にまとめる
 
-`reduce` は、配列の要素を順番に**1つの値に畳み込みます**。合計を求めるときによく使います。
+要素を順番に**1つの値に畳み込みます**。合計を求めるときによく使います。
 
 ```ts
 const prices: number[] = [100, 250, 380];
@@ -85,8 +80,8 @@ const total: number = prices.reduce((sum, price) => sum + price, 0);
 console.log(total);
 ```
 
-- 第2引数の `0` が、最初の `sum` の値です。
-- コールバック関数は「これまでの結果 `sum`」と「今の要素 `price`」を受け取り、**次の `sum`** を返します。
+- 第2引数の `0` が、最初の `sum` です。
+- コールバック関数は、「これまでの `sum`」と「今の要素」から**次の `sum`** を返します。
 
 <EvalSteps
   title="[100, 250, 380].reduce((sum, price) => sum + price, 0) の動き"
@@ -99,13 +94,9 @@ console.log(total);
   ]}
 />
 
-<Hint title="reduce は無理に使わなくてよい">
-`reduce` は何でも書ける反面、読みにくくなりがちです。合計のような単純な場合以外は、for...of 文で書いても問題ありません。
-</Hint>
-
 ## メソッドをつなげる
 
-`map` や `filter` は新しい配列を返すので、続けてメソッドを呼び出せます（**メソッドチェーン**）。
+新しい配列に、続けてメソッドを呼び出せます（**メソッドチェーン**）。
 
 ```ts
 type Item = { name: string; price: number; inStock: boolean };
@@ -123,7 +114,7 @@ const names: string[] = items
 console.log(names);
 ```
 
-「在庫がある商品だけ選んで → 表示用の文字列にする」という流れが、上から下にそのまま読めます。
+「在庫がある商品を選ぶ → 文字列にする」という流れが、そのまま読めます。
 
 <Quiz
   q="[1, 2, 3, 4].filter((n) => n % 2 === 0).map((n) => n * 10) の結果は？"
@@ -135,6 +126,5 @@ console.log(names);
 ## TypeScriptならではのポイント
 
 <TsPoint>
-`map` / `filter` / `find` / `reduce` は、どれも「どんな型の値を返すか」がはっきり決まっています。
-メソッドをつなげていっても、途中のすべての段階で型がわかっているので、安心して処理を組み立てられます。
+メソッドをつなげても、途中のすべての段階で型がわかっているので、安心して処理を組み立てられます。
 </TsPoint>

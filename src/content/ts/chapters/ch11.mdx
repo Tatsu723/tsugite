@@ -1,9 +1,8 @@
 ## 値がないことを表す null と undefined
 
-「まだ決まっていない」「見つからなかった」のように、**値がない**ことを表したい場面はよくあります。
-JavaScript / TypeScript には、そのための特別な値が2つあります。
+**値がない**ことを表す特別な値が2つあります。
 
-- `undefined` … 値が**まだ入っていない**ことを表す。存在しない添字やプロパティを読むと、この値になる
+- `undefined` … 値が**まだ入っていない**。存在しない添字やプロパティを読むと、この値になる
 - `null` … 値が**ない**ことを、意図的に表す
 
 ```ts
@@ -20,16 +19,9 @@ selected = "みかん";
 console.log(selected);
 ```
 
-<Note title="どちらを使う？">
-2つの違いは小さく、実務でも混ざって使われます。この教材では、
-「オプショナルプロパティや見つからなかった結果」は `undefined`、
-「意図的に空にしておく値」は `null` を使います。
-</Note>
-
 ## 値がないかもしれないことを型で表す
 
-`null` や `undefined` になるかもしれない値は、`string | null` のように**ユニオン型**で表します。
-ふつうの `string` 型の変数には、`null` や `undefined` を入れられません。逆に、`string | null` の値も、そのままでは `string` として使えません。
+`string | null` のように**ユニオン型**で表します。この値は、そのままでは `string` として使えません。
 
 ```ts
 function greet(name: string | null): string {
@@ -42,7 +34,7 @@ function greet(name: string | null): string {
 （'name' は null の可能性があります）
 ```
 
-「型の絞り込み」の章と同じように、**絞り込み**をすれば使えるようになります。
+**絞り込み**をすれば使えます。
 
 ```ts
 function greet(name: string | null): string {
@@ -59,8 +51,7 @@ console.log(greet(null));
 
 ## オプショナルチェーン ?.
 
-`a?.b` と書くと、「`a` が `null` か `undefined` なら `undefined`、そうでなければ `a.b`」になります。
-これを**オプショナルチェーン**といいます。
+`a?.b` は、「`a` が `null` か `undefined` なら `undefined`、そうでなければ `a.b`」になります。
 
 ```ts
 type Profile = { bio: string };
@@ -73,12 +64,11 @@ console.log(a.profile?.bio);
 console.log(b.profile?.bio);
 ```
 
-`b.profile` は `undefined` なので、`b.profile.bio` と書くとエラーになりますが、`?.` なら安全に `undefined` が返ります。
+`b.profile.bio` と書くとエラーになりますが、`?.` なら安全に `undefined` が返ります。
 
 ## Null合体演算子 ??
 
-`a ?? b` と書くと、「`a` が `null` か `undefined` なら `b`、そうでなければ `a`」になります。
-**既定値**（値がないときに代わりに使う値）を決めるときに便利です。
+`a ?? b` は、「`a` が `null` か `undefined` なら `b`、そうでなければ `a`」になります。**既定値**を決めるときに便利です。
 
 ```ts
 type User = { name: string; nickname?: string };
@@ -91,7 +81,7 @@ console.log(displayName({ name: "佐藤花子", nickname: "はなちゃん" }));
 console.log(displayName({ name: "鈴木太郎" }));
 ```
 
-`?.` と `??` を組み合わせると、「なければ既定値」を短く書けます。
+`?.` と組み合わせると、「なければ既定値」を短く書けます。
 
 ```ts
 type User = { name: string; profile?: { bio: string } };
@@ -101,7 +91,7 @@ console.log(user.profile?.bio ?? "自己紹介は未登録です");
 ```
 
 <Warning title="|| との違い">
-`a || b` も似た使い方をされますが、`||` は `0` や `""`（空文字列）、`false` のときも `b` になってしまいます。
+`||` は、`0` や `""`、`false` のときも `b` になってしまいます。
 
 ```ts
 const volume: number = 0;
@@ -109,7 +99,6 @@ console.log(volume || 50); // 50（0 が「値がない」扱いされてしま�
 console.log(volume ?? 50); // 0
 ```
 
-既定値を決めるときは `??` を使いましょう。
 </Warning>
 
 <Quiz
@@ -122,7 +111,5 @@ console.log(volume ?? 50); // 0
 ## TypeScriptならではのポイント
 
 <TsPoint>
-JavaScriptで最もよく見るエラーの1つが、`undefined` のプロパティを読もうとしたときの実行時エラーです。
-「値がないかもしれない」ことを型に書いておけば、書いた時点で止めてくれるので、その場合の処理を書き忘れることがなくなります。
-`?.` と `??` は、TypeScriptのこのチェックと組み合わせて使うことで、本当の力を発揮します。
+「値がないかもしれない」ことを型に書いておけば、その場合の処理の書き忘れを、書いた時点で教えてくれます。
 </TsPoint>

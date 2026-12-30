@@ -47,6 +47,9 @@
   --radius-l: 18px;
   --header-h: 52px;
   --sidebar-w: 280px;
+  /* コードの文字：本文 17px に対して 95% ほど（ut.code(); Learn と同じ比率） */
+  --code-size: 16px;
+  --code-line: 24px;
   --font-mono: 'SF Mono', ui-monospace, Menlo, Consolas, 'Liberation Mono', monospace;
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', system-ui, sans-serif;
   font-size: 17px;
@@ -132,15 +135,16 @@ b {
 }
 code {
   font-family: var(--font-mono);
-  font-size: 0.88em;
+  font-size: 0.94em;
+  overflow-wrap: anywhere; /* 長い URL などが狭い画面からはみ出さないようにする */
   background: var(--c-code-bg);
   padding: 0.1em 0.35em;
   border-radius: 5px;
 }
 pre {
   font-family: var(--font-mono);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--code-size);
+  line-height: var(--code-line);
   margin: 0;
   white-space: pre;
   overflow-x: auto;
@@ -916,6 +920,11 @@ pre {
 .code-editor .editor-placeholder {
   border-radius: 0;
 }
+@media (max-width: 640px) {
+  .code-editor .editor-placeholder {
+    padding-top: 40px;
+  }
+}
 .static-code {
   position: relative;
   background: var(--c-code-bg);
@@ -1067,9 +1076,9 @@ pre {
   border-radius: var(--radius);
   padding: 12px 16px;
   font-family: var(--font-mono);
-  font-size: 13.5px;
+  font-size: 15px;
   line-height: 1.6;
-  max-height: 360px;
+  max-height: 400px;
   overflow: auto;
 }
 .output.empty,
@@ -1103,14 +1112,14 @@ pre {
 }
 .diagnostics pre {
   white-space: pre-wrap;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.5;
   color: #f5f5f7;
 }
 .diag-pos,
 .diag-code {
   color: #98989d;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 /* ---------- 練習用ターミナル ---------- */
@@ -1123,15 +1132,15 @@ pre {
   margin: 0;
 }
 .terminal-screen {
-  height: 300px;
+  height: 340px;
   overflow: auto;
   background: #111821;
   color: #eef3f8;
   border-radius: var(--radius);
   padding: 12px 16px;
   font-family: var(--font-mono);
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: var(--code-size); /* 16px 未満だと、iPhone で入力欄を押したときに画面が拡大される */
+  line-height: 1.5;
   letter-spacing: 0;
   cursor: text;
 }
@@ -1192,12 +1201,6 @@ pre {
 }
 .terminal-editor-bar .btn {
   margin-left: auto;
-}
-@media (max-width: 640px) {
-  /* 16px より小さいと、iPhone で入力欄を押したときに画面が拡大される */
-  .terminal-screen {
-    font-size: 16px;
-  }
 }
 
 /* ---------- 演習問題 ---------- */
@@ -1300,7 +1303,7 @@ pre {
 }
 .check-detail {
   color: var(--c-text);
-  font-size: 13px;
+  font-size: 15px;
   padding-left: 1.4em;
   white-space: pre-wrap;
 }
@@ -1325,7 +1328,7 @@ pre {
 }
 .tests {
   margin-top: 10px;
-  font-size: 13px;
+  font-size: 15px;
   border-collapse: collapse;
   width: 100%;
 }
@@ -1456,7 +1459,7 @@ pre {
 .error-message pre {
   padding: 4px 16px 12px;
   white-space: pre-wrap;
-  font-size: 13px;
+  font-size: 15px;
 }
 .quiz {
   border: 1px solid var(--c-separator);

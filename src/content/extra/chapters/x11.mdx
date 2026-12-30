@@ -2,8 +2,7 @@ import figTypeGap from '../figures/x11-type-gap.png';
 
 ## フロントとバックの間の「型の断絶」
 
-フロントエンド（「フロントエンド」の章）とバックエンド（「バックエンド」の章）は、どちらも TypeScript で書いています。
-しかし、ふつうに `fetch` で API を呼ぶと、その間で**型がつながりません**。
+どちらも TypeScript で書いていても、ふつうに `fetch` で API を呼ぶと、その間で**型がつながりません**。
 
 ```tsx
 // フロントエンド
@@ -11,16 +10,15 @@ const res = await fetch("/api/todos");
 const todos: Todo[] = await res.json(); // 本当に Todo[] かは誰も保証していない
 ```
 
-バックエンドで `title` を `name` に変えても、フロントエンドは何も教えてくれず、実行して初めて画面が壊れていることに気づきます。
-パスを `/api/todo` と打ち間違えても同じです。
+バックエンドで `title` を `name` に変えても、パスを打ち間違えても、実行するまで気づけません。
 
 ## Hono RPC
 
-Hono には、バックエンドの型をそのままフロントエンドで使う **RPC** という仕組みがあります。
+Hono には、バックエンドの型をフロントエンドでそのまま使う **RPC** という仕組みがあります。
 
 ### バックエンド側
 
-ルートを**メソッドチェーン**（`.get(...).post(...)` と続けて書く）でつなぎ、その型を `export` します。
+ルートを `.get(...).post(...)` と続けて書き、その型を `export` します。
 
 ```tsx
 // server/index.ts
@@ -46,7 +44,7 @@ export default route;
 
 ### フロントエンド側
 
-`hc`（Hono Client）に `AppType` を渡すと、API を**関数のように**呼べるクライアントができます。
+`hc` に `AppType` を渡すと、API を**関数のように**呼べます。
 
 ```tsx
 // client/api.ts
@@ -62,16 +60,15 @@ await client.api.todos.$post({ json: { title: "牛乳を買う" } });
 ```
 
 <TsPoint>
-`client.api.todo.$get()` のようにパスを打ち間違えたり、`$post` に `title` を渡し忘れたりすると、その場で型エラーになります。
-バックエンドでレスポンスの形を変えれば、それを使っているフロントエンドのコードにもすぐに赤い波線が付きます。
-`import type` で型だけを読み込んでいるので、サーバーのコードがブラウザに送られることはありません（TypeScript編の「モジュール」の章）。
+パスの打ち間違いや、`title` の渡し忘れは、その場で型エラーになります。
+`import type` で型だけを読み込むので、サーバーのコードがブラウザに送られることはありません。
 </TsPoint>
 
 <Figure src={figTypeGap} alt="バックエンドで Todo の title を name に変えたとき、ふつうに fetch するとフロントエンドとの間で型がつながらず、todos[0].title の間違いに実行するまで気づけない。Hono RPC で AppType を import type すると、バックエンドの型がそのまま届き、その場で型エラーになる" width={1120} height={600} />
 
 ## 1つのリポジトリにまとめる
 
-フロントエンドとバックエンドで型を共有するには、両方を1つのリポジトリに置くのが簡単です。
+両方を1つのリポジトリに置くと、型を共有しやすくなります。
 
 ```text
 my-app/
@@ -88,9 +85,7 @@ my-app/
 
 ## Cloudflare Workers にデプロイする
 
-**Cloudflare Workers** は、世界中にある Cloudflare のサーバーでプログラムを動かせるサービスです。無料の枠でも、個人のアプリなら十分に動かせます。
-
-Workers は、Hono の API と、Vite でビルドした画面のファイル（**静的アセット**）を一緒に配信できます。
+**Cloudflare Workers** は、世界中にあるサーバーでプログラムを動かせるサービスです。無料の枠でも、個人のアプリなら十分です。API と画面のファイル（**静的アセット**）を一緒に配信できます。
 
 ```jsonc
 // wrangler.jsonc
@@ -107,7 +102,7 @@ Workers は、Hono の API と、Vite でビルドした画面のファイル（
 
 - `main`：API のプログラム
 - `assets.directory`：ビルドした画面のファイルの場所
-- `not_found_handling`：画面の URL（`/settings` など）にアクセスされたときも `index.html` を返す設定
+- `not_found_handling`：画面の URL にアクセスされたときも `index.html` を返す
 
 ```bash
 $ npm install -D wrangler
@@ -118,11 +113,10 @@ Deployed my-app
   https://my-app.sato.workers.dev
 ```
 
-表示された URL を開けば、世界中のどこからでもアプリにアクセスできます。
+表示された URL を開けば、どこからでもアプリにアクセスできます。
 
 <Note title="開発中の動かし方">
-開発中は、Vite の開発サーバー（画面）と `wrangler dev`（API）を両方動かします。
-Cloudflare の Vite プラグイン（`@cloudflare/vite-plugin`）を使うと、`npm run dev` 1つで両方を動かせます。
+Cloudflare の Vite プラグイン（`@cloudflare/vite-plugin`）を使うと、`npm run dev` 1つで画面と API の両方を動かせます。
 </Note>
 
 <Quiz
@@ -132,4 +126,3 @@ Cloudflare の Vite プラグイン（`@cloudflare/vite-plugin`）を使うと�
   explain="ルートの定義から作った型を export し、フロントエンドで import type しているので、API の形が型としてつながります。"
 />
 
-「デプロイ」の章では、データベースをつないだ本番環境へのデプロイと、パスワードなどの秘密の情報の扱い方を学びます。
