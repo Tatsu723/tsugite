@@ -106,50 +106,6 @@ export function ErrorMessage({ children }: { children: ReactNode }) {
   );
 }
 
-/* ---------- 確認問題（節の途中に置く小さな選択問題） ---------- */
-
-/** answer は choices の中での正解の位置。表示する順番は毎回入れ替わるので、choices は正解を先頭に書いてよい */
-type QuizProps = { q: string; choices: string[]; answer: number; explain?: string };
-
-/** 0 から n - 1 までを、かたよりなく並べ替えた配列（Fisher–Yates） */
-function shuffledIndexes(n: number): number[] {
-  const order = Array.from({ length: n }, (_, i) => i);
-  for (let i = n - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [order[i], order[j]] = [order[j], order[i]];
-  }
-  return order;
-}
-
-export function Quiz({ q, choices, answer, explain }: QuizProps) {
-  // picked も answer も、choices の中での位置で持つ。order は表示する順番（章を開いている間は変えない）
-  const [picked, setPicked] = useState<number | null>(null);
-  const [order] = useState(() => shuffledIndexes(choices.length));
-  return (
-    <div className="quiz">
-      <div className="quiz-title">確認問題</div>
-      <p className="quiz-q">{q}</p>
-      <div className="quiz-choices">
-        {order.map((i, position) => (
-          <button
-            key={i}
-            className={picked === null ? '' : i === answer ? 'correct' : picked === i ? 'wrong' : ''}
-            onClick={() => setPicked(i)}
-          >
-            <span className="quiz-mark">{String.fromCharCode(65 + position)}</span> <code>{choices[i]}</code>
-          </button>
-        ))}
-      </div>
-      {picked !== null && (
-        <p className={`quiz-result ${picked === answer ? 'ok' : 'ng'}`}>
-          {picked === answer ? '正解です。' : `不正解。正解は ${String.fromCharCode(65 + order.indexOf(answer))} です。 `}
-          {explain}
-        </p>
-      )}
-    </div>
-  );
-}
-
 /* ---------- 式の評価順などを 1 ステップずつ見せる図 ---------- */
 
 type Step = { expr: string; note?: string };
@@ -294,7 +250,6 @@ export const mdxComponents: MDXComponents = {
   Exercise,
   Terminal,
   ErrorMessage,
-  Quiz,
   EvalSteps,
   Figure,
 };

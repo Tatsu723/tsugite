@@ -112,13 +112,6 @@ let message = "TypeScript";
 
 `language` の型は、`string` ではなく `"TypeScript"` です。`const` は値が変わらないので、より細かく推論されます。これを**リテラル型**といいます（「型エイリアス」の章）。
 
-<Quiz
-  q="let total = 0; と書いたとき、total の型は何と推論されるでしょう？"
-  choices={["number", "string", "0"]}
-  answer={0}
-  explain="let は再代入できるので、0 だけでなく数値全般が入る number と推論されます。"
-/>
-
 ## TypeScriptならではのポイント
 
 JavaScriptでは、数値の変数に文字列を入れてもエラーにならず、計算結果がおかしくなります。

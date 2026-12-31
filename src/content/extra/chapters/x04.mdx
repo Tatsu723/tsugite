@@ -81,13 +81,6 @@ h1 {
 <p id="total">合計 340円</p>
 ```
 
-<Quiz
-  q="class 属性に card が付いた要素に見た目を指定するセレクタはどれでしょう？"
-  choices={[".card", "#card", "card"]}
-  answer={0}
-  explain="クラスは . （ドット）、id は # で指定します。何も付けないとタグ名の指定になります。"
-/>
-
 ## ボックスモデル
 
 すべての要素は**四角い箱**です。箱は、内側から次の4層でできています。
@@ -169,10 +162,3 @@ h1 {
 ```html
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 ```
-
-<Quiz
-  q="子要素を横に並べて、縦方向の中央にそろえたいとき、親要素に書く組み合わせはどれでしょう？"
-  choices={["display: flex; align-items: center;", "display: block; text-align: center;", "display: grid; margin: auto;"]}
-  answer={0}
-  explain="display: flex で横に並べ、align-items で縦方向（交差軸）のそろえ方を指定します。"
-/>

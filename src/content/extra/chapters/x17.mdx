@@ -127,10 +127,3 @@ Cloudflare の API トークンは、リポジトリの「Settings → Secrets a
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 ```
-
-<Quiz
-  q="PR の本文に Closes #12 と書いてマージすると、何が起きるでしょう？"
-  choices={["Issue #12 が自動で閉じられる", "PR #12 が削除される", "12 番目のコミットが取り消される"]}
-  answer={0}
-  explain="Closes や Fixes に続けて Issue 番号を書くと、PR がマージされたときにその Issue が自動で閉じます。"
-/>

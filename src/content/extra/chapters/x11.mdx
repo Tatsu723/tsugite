@@ -118,11 +118,3 @@ Deployed my-app
 <Note title="開発中の動かし方">
 Cloudflare の Vite プラグイン（`@cloudflare/vite-plugin`）を使うと、`npm run dev` 1つで画面と API の両方を動かせます。
 </Note>
-
-<Quiz
-  q="Hono RPC でフロントエンドがバックエンドの型を使えるのは、なぜでしょう？"
-  choices={["バックエンドのルートの型（AppType）を import type で読み込んでいるから", "fetch が自動で型を推測するから", "JSON に型の情報が含まれているから"]}
-  answer={0}
-  explain="ルートの定義から作った型を export し、フロントエンドで import type しているので、API の形が型としてつながります。"
-/>
-

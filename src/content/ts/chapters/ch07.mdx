@@ -66,13 +66,6 @@ console.log("おわり");
 - **宣言を読んだだけでは、本体は実行されません**。
 - `greet()` と**呼び出すと本体へジャンプ**し、終わると**呼び出した場所の続きに戻り**ます。
 
-<Quiz
-  q="次のコードを実行すると、何行出力されるでしょう？ function hello(): void { console.log('やあ'); } hello(); hello(); hello();"
-  choices={["3行", "1行", "4行"]}
-  answer={0}
-  explain="宣言しただけでは実行されず、呼び出すたびに本体が1回実行されます。3回呼んでいるので3行です。"
-/>
-
 ### 戻る場所を覚えるしくみ：コールスタック
 
 関数の中で、さらに別の関数を呼ぶこともできます。
@@ -170,13 +163,6 @@ console.log(add(10, 20) * 2);
 <Figure src={figCh07EvalFunctionCall} alt="add(10, 20) * 2 で、関数の中で return a + b が return 30 になり、呼び出した部分が 30 に置きかわって 60 になる様子" width={1050} height={560} />
 
 そのため、戻り値は変数に入れたり、そのまま計算に使ったりできます。
-
-<Quiz
-  q="function square(n: number): number { return n * n; } のとき、square(3) + 1 の値は？"
-  choices={["10", "7", "9"]}
-  answer={0}
-  explain="square(3) は 9 に置きかわるので、9 + 1 = 10 になります。"
-/>
 
 ### return と console.log の違い
 

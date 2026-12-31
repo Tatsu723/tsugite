@@ -17,13 +17,6 @@ import figCh08ArrayOfObjects from '../figures/ch08-array-of-objects.png';
 
 持っている情報を**プロパティ**、できることを**メソッド**と呼びます。
 
-<Quiz
-  q="次のうち、オブジェクトで表すのに一番向いているものはどれでしょう？"
-  choices={["1冊の本（タイトル・著者・価格）", "今日の気温（23）", "テストの点数の一覧（72, 95, 88）"]}
-  answer={0}
-  explain="本は、タイトル・著者・価格という種類の違う情報で「1つのもの」を表すので、オブジェクトが向いています。気温は数値1つ、点数の一覧は同じ種類の値の並びなので配列が向いています。"
-/>
-
 ## なぜオブジェクトが必要なのか
 
 学生1人分の情報を、変数で表してみましょう。
@@ -126,13 +119,6 @@ console.log(student);
 
 配列と同じく、`const` でも中身は変更できます（「値と参照」の章）。
 
-<Quiz
-  q="const book = { title: 'こころ', price: 600 }; のとき、book.price * 2 の値は？"
-  choices={["1200", "600", "エラーになる"]}
-  answer={0}
-  explain="book.price は 600 に置きかわるので、600 * 2 = 1200 になります。"
-/>
-
 ## メソッドを使う
 
 ### メソッドの書き方と呼び出し方
@@ -178,13 +164,6 @@ console.log(student.introduce());
 
 - `this` は、**メソッドを呼び出したときの「`.`」の左側のオブジェクト**を指します。
 - `haveBirthday` のように、自分のプロパティを書き換えることもできます。
-
-<Quiz
-  q="const dog = { name: 'ポチ', bark(): string { return `${this.name}：ワン`; } }; のとき、dog.bark() の値は？"
-  choices={["ポチ：ワン", "this.name：ワン", "undefined：ワン"]}
-  answer={0}
-  explain="dog.bark() と呼び出したので、bark の中の this は dog です。this.name は 'ポチ' になります。"
-/>
 
 <Warning title="( ) を付け忘れると呼び出されない">
 `student.introduce` だけでは「関数そのもの」を取り出しただけになります。引数がなくても `student.introduce()` と書きましょう。
@@ -241,13 +220,6 @@ for (const s of students) {
 <Figure src={figCh08ArrayOfObjects} alt="students 配列の添字 0, 1, 2 にそれぞれオブジェクトが入っている。students[1].name は、まず students[1] が { name: 「鈴木」, score: 67 } に置きかわり、次に .name で「鈴木」になる" width={1150} height={560} />
 
 `for...of` の `s` には、オブジェクトが1つずつ入ります。
-
-<Quiz
-  q="students[1].name の値はどれでしょう？（上のコードの students を使います）"
-  choices={["鈴木", "佐藤", "undefined"]}
-  answer={0}
-  explain="添字は 0 から始まるので、students[1] は2番目の { name: '鈴木', score: 67 } です。その name なので '鈴木' です。"
-/>
 
 ## TypeScriptならではのポイント
 

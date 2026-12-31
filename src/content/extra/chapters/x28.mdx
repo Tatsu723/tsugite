@@ -111,10 +111,3 @@ export async function categorize(apiKey: string, memo: string): Promise<string> 
 <TsPoint>
 答えを JSON の形で返させる機能（**構造化出力**）もあります。Zod で確かめれば、型付きのデータとして安全に扱えます。
 </TsPoint>
-
-<Quiz
-  q="Gemini の API キーをフロントエンドのコードに書いてはいけない理由はどれでしょう？"
-  choices={["ブラウザに送られたコードは誰でも見られ、キーを盗まれるから", "フロントエンドからは API を呼べないから", "キーが長すぎてコードが読みにくくなるから"]}
-  answer={0}
-  explain="フロントエンドのコードは利用者のブラウザにそのまま届きます。シークレットは必ずバックエンドで扱います。"
-/>

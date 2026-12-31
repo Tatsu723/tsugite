@@ -71,13 +71,6 @@ dist/
 
 `node_modules` は作り直せるので入れません。`.env` にはパスワードや API キーを書くので、**絶対に入れてはいけません**。
 
-<Quiz
-  q="ファイルを編集したあと、履歴に記録するまでの正しい順番はどれでしょう？"
-  choices={["git add → git commit", "git commit → git add", "git push → git commit"]}
-  answer={0}
-  explain="git add でステージに載せてから、git commit で記録します。"
-/>
-
 <Exercise id="x02-commit" />
 
 ## ブランチ
@@ -252,13 +245,6 @@ console.log("保存されたオブジェクトの数:", objects.size); // README
 
 ファイルは合計4つ記録しましたが、README.md は中身が同じなので、blob は3つだけです。
 
-<Quiz
-  q="git switch -c new-feature で新しいブランチを作るとき、Git が実際にしていることはどれでしょう？"
-  choices={["今のコミットの ID を書いた名札（小さなファイル）を1つ作る", "プロジェクトのファイルをすべてコピーする", "新しいリポジトリを作る"]}
-  answer={0}
-  explain="ブランチはコミットを指す名札にすぎません。ファイルのコピーは作らないので、一瞬で終わります。"
-/>
-
 ## GitHub とプルリクエスト
 
 GitHub 側のリポジトリを**リモート**といいます。作ったら、手元のリポジトリとつなぎます。
@@ -300,10 +286,3 @@ $ git clone https://github.com/sato/my-app.git   # 既存のリポジトリを�
 <Note title="GitHub CLI">
 `gh` コマンドを入れると、`gh pr create` のようにターミナルから PR を作れます。AI のコーディングツールもよく使います。
 </Note>
-
-<Quiz
-  q="コンフリクトが起きるのはどんなときでしょう？"
-  choices={["2つのブランチで同じファイルの同じ場所を別々に変えたとき", "ブランチを3つ以上作ったとき", "コミットメッセージが日本語のとき"]}
-  answer={0}
-  explain="違う場所の変更なら Git が自動で合わせてくれます。同じ場所を別々に変えたときだけ、人間の判断が必要になります。"
-/>

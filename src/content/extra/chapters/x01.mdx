@@ -60,13 +60,6 @@ $ rm main.ts          # ファイルを削除する（ゴミ箱には入らな�
 
 `import { add } from "./math";` の `./` も、この相対パスです。
 
-<Quiz
-  q="今 /Users/sato/projects/my-app にいます。cd .. を実行すると、どこに移動するでしょう？"
-  choices={["/Users/sato/projects", "/Users/sato/projects/my-app/..", "/Users"]}
-  answer={0}
-  explain=".. は「1つ上のフォルダ」を表します。"
-/>
-
 <Exercise id="x01-path" />
 
 ## Node.js と npm
@@ -164,13 +157,6 @@ tsc の設定ファイルです。
 <Hint title="変換せずに直接実行する">
 最近の Node.js は `.ts` ファイルを直接実行できます（`node main.ts`）。ただし**型チェックはしない**ので、別に `npx tsc --noEmit` を実行します。
 </Hint>
-
-<Quiz
-  q="npm run build を実行すると、何が起きるでしょう？"
-  choices={["package.json の scripts の build に書いたコマンドが実行される", "npm 自体が新しいバージョンに更新される", "node_modules が削除される"]}
-  answer={0}
-  explain="npm run は、package.json の scripts に名前を付けて書いたコマンドを実行します。"
-/>
 
 <Exercise id="x01-tsc">
 間違いは、`price` を文字列（`"300"`）にしていることでした。`+` が文字をつなぐ計算になってしまいます。

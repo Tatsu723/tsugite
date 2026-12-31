@@ -48,13 +48,6 @@ console.log(pair);
 
 `pair` の型は `{ first: string; second: number }` になります。
 
-<Quiz
-  q="function wrap<T>(value: T): T[] { return [value]; } のとき、wrap(true) の戻り値の型は？"
-  choices={["boolean[]", "true", "T[]"]}
-  answer={0}
-  explain="引数 true から T は boolean と推論され、戻り値は T[]、つまり boolean[] になります。"
-/>
-
 ## ジェネリックな型
 
 `type` にも型引数を付けられます。

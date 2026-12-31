@@ -288,13 +288,6 @@ $ echo "りんご" | node number-lines.ts           # どちらも省くと、�
 
 `Readable` は「読み取れるもの」、`Writable` は「書き込めるもの」の型です。相手を選ぶのは最初の2行だけで、**そのあとの処理は1つ**で済みます。
 
-<Quiz
-  q='readFile("data/memo.txt", "utf8") がうまくいくかどうかは、何によって変わるでしょう？'
-  choices={["コマンドを実行したときのカレントディレクトリ", "TypeScript のファイルが置いてある場所", "パソコンの OS の種類だけ"]}
-  answer={0}
-  explain="相対パスは、プログラムのファイルの場所ではなく、実行したときのカレントディレクトリを基準にします。ファイルの場所を基準にしたいときは、import.meta.dirname と join を使います。"
-/>
-
 ## TypeScriptならではのポイント
 
 <TsPoint>

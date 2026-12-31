@@ -85,13 +85,6 @@ console.log(greet("佐藤"));
 読み込む側で名前がそろわなくなりがちなので、基本的に名前付きの `export` を使います。
 </Note>
 
-<Quiz
-  q="math.ts で export function add() と書いたとき、main.ts で正しく読み込める書き方は？"
-  choices={['import { add } from "./math";', 'import add from "./math";', 'import { add } from "math.ts";']}
-  answer={0}
-  explain="名前付き export は { } で読み込みます。同じフォルダのファイルは './' から書き、拡張子は省略します。"
-/>
-
 ## TypeScriptならではのポイント
 
 `export` されていない名前を `import` すると、すぐにエラーになります。
