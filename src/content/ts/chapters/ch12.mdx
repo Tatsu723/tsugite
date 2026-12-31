@@ -14,6 +14,72 @@ fruits.forEach((fruit) => {
 
 `forEach` は、要素を1つずつコールバック関数に渡します。引数 `fruit` の型は `string` と推論されます。
 
+このコードには、コールバック関数を**呼び出している場所が見当たりません**。どう動いているのか、順番に見ていきましょう。
+
+### 手順1：関数を作って、渡す
+
+上のコードは、次のように2つに分けても同じ動きをします。
+
+```ts
+const fruits: string[] = ["りんご", "みかん", "ぶどう"];
+
+// ① 関数を作る（まだ実行されない）
+const sayLike = (fruit: string): void => {
+  console.log(`${fruit}が好きです`);
+};
+
+// ② 作った関数を forEach に渡す
+fruits.forEach(sayLike);
+```
+
+- ①では、「`fruit` を受け取ったらこうする」という**手順を用意しただけ**です。②の行を消すと、何も表示されません。
+- ②では、`sayLike` に `( )` を付けません。`sayLike("りんご")` は「今すぐ呼び出す」、`sayLike` は「**関数そのもの**を渡す」という意味です。
+
+最初のコードは、①の関数に名前を付けず、②の `( )` の中に直接書いたものです。
+
+### 手順2：渡した先で、呼び出される
+
+コールバック関数を呼び出すのは、**受け取った `forEach` のほう**です。`forEach` と同じ働きの関数を自分で作ると、呼び出している場所が見えます。
+
+```ts
+function myForEach(items: string[], callback: (item: string) => void): void {
+  for (const item of items) {
+    callback(item); // ここで呼び出している
+  }
+}
+
+const fruits: string[] = ["りんご", "みかん", "ぶどう"];
+
+myForEach(fruits, (fruit) => {
+  console.log(`${fruit}が好きです`);
+});
+```
+
+`callback` には、渡した関数が入っています。`callback(item)` と呼び出すと、`item` の値が引数 `fruit` に入ります。
+
+<EvalSteps
+  title="fruits.forEach((fruit) => { ... }) の動き"
+  steps={[
+    { expr: "forEach がコールバック関数を受け取る", note: "まだ何も表示されない" },
+    { expr: 'fruit = "りんご" で呼び出す', note: "「りんごが好きです」と表示" },
+    { expr: 'fruit = "みかん" で呼び出す', note: "「みかんが好きです」と表示" },
+    { expr: 'fruit = "ぶどう" で呼び出す', note: "「ぶどうが好きです」と表示" },
+    { expr: "forEach が終わり、次の行へ進む", note: "渡す要素がなくなった" },
+  ]}
+/>
+
+### 手順3：戻り値が使われる
+
+このあと学ぶメソッドも、「要素を渡して呼び出す」ところは同じです。違うのは、コールバック関数の**戻り値の使い方**です。
+
+| メソッド | コールバック関数の戻り値の使い方 |
+| --- | --- |
+| `forEach` | 使わない |
+| `map` | 新しい配列に入れる |
+| `filter` | `true` なら、その要素を残す |
+| `find` | `true` なら、その要素を返して終わる |
+| `reduce` | 次の呼び出しに引き継ぐ |
+
 <Figure src={figCh12MapFilterReduce} alt="[100, 250, 380] に map・filter・reduce を使ったときの結果を並べた図" width={1180} height={500} />
 
 ## map：すべての要素を変換する
@@ -31,6 +97,18 @@ console.log(labels);
 console.log(prices); // 元の配列は変わらない
 ```
 
+`(price) => price * 2` は、`price * 2` の結果を返す関数です。返した値が、新しい配列に順番に入ります。
+
+<EvalSteps
+  title="[100, 250, 380].map((price) => price * 2) の動き"
+  steps={[
+    { expr: "price = 100 → 200 を返す", note: "新しい配列は [200]" },
+    { expr: "price = 250 → 500 を返す", note: "新しい配列は [200, 500]" },
+    { expr: "price = 380 → 760 を返す", note: "新しい配列は [200, 500, 760]" },
+    { expr: "[200, 500, 760]", note: "できた配列が map の結果になる" },
+  ]}
+/>
+
 ## filter：条件に合う要素だけを残す
 
 `true` を返した要素だけを集めた、新しい配列を作ります。
@@ -41,6 +119,18 @@ const scores: number[] = [72, 45, 88, 30, 91];
 const passed: number[] = scores.filter((score) => score >= 60);
 console.log(passed);
 ```
+
+<EvalSteps
+  title="[72, 45, 88, 30, 91].filter((score) => score >= 60) の動き"
+  steps={[
+    { expr: "score = 72 → true を返す", note: "残す：[72]" },
+    { expr: "score = 45 → false を返す", note: "残さない：[72]" },
+    { expr: "score = 88 → true を返す", note: "残す：[72, 88]" },
+    { expr: "score = 30 → false を返す", note: "残さない：[72, 88]" },
+    { expr: "score = 91 → true を返す", note: "残す：[72, 88, 91]" },
+    { expr: "[72, 88, 91]", note: "残った要素の配列が filter の結果になる" },
+  ]}
+/>
 
 ## find：条件に合う最初の要素を探す
 
