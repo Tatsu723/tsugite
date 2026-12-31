@@ -61,13 +61,6 @@ console.log(area({ kind: "circle", radius: 1 }));
 console.log(area({ kind: "rect", width: 3, height: 4 }));
 ```
 
-<Quiz
-  q="上の area 関数の case 'rect': の中で、shape.radius と書くとどうなる？"
-  choices={["型エラーになる", "undefined になる", "円の radius が使える"]}
-  answer={0}
-  explain="case 'rect' の中では shape は Rect に絞り込まれているので、radius はありません。"
-/>
-
 ## never を使った網羅性チェック
 
 新しい種類を追加したとき、処理の書き忘れを防ぐのが **`never` 型**です。値が1つも入らない、「ありえない」ことを表す型です。

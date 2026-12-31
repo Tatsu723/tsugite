@@ -91,13 +91,6 @@ MCP は、**クライアントと MCP サーバーの会話の仕方**を共通�
 実行の前に承認を求められるのは、人間が確かめるためです。
 </Warning>
 
-<Quiz
-  q="MCP でつないだ道具を、実際に実行しているのはどれでしょう？"
-  choices={["MCP サーバー（クライアントからの tools/call を受けて実行する）", "LLM のモデル自身", "ユーザーのブラウザ"]}
-  answer={0}
-  explain="モデルは「この道具をこの引数で呼びたい」と提案するだけです。クライアントがそれを tools/call として MCP サーバーに送り、サーバーが実行して結果を返します。"
-/>
-
 ## Antigravity CLI に MCP サーバーをつなぐ
 
 ### MCP マネージャーを使う
@@ -207,10 +200,3 @@ await server.connect(new StdioServerTransport());
 <Warning title="stdio のサーバーでは console.log に注意">
 **標準出力は JSON のやり取り専用**です。確認用のログは `console.error` で標準エラー出力に書きましょう。
 </Warning>
-
-<Quiz
-  q="MCP について正しい説明はどれでしょう？"
-  choices={["AI のツールと外部のサービスをつなぐための共通の決まり", "Google だけが使える特別な AI モデル", "AI が書いたコードを自動で公開する仕組み"]}
-  answer={0}
-  explain="MCP は、AI のツール（クライアント）と、サービスの道具を提供する MCP サーバーをつなぐ共通のプロトコルです。"
-/>

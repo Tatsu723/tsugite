@@ -82,13 +82,6 @@ const first = names.find((n) => n.startsWith("佐"))!; // 「必ず見つかる�
 console.log(first.length); // 実行時エラー
 ```
 
-<Quiz
-  q="外から受け取った、何が入っているかわからない値に付ける型として最もふさわしいのは？"
-  choices={["unknown", "any", "never"]}
-  answer={0}
-  explain="unknown なら、絞り込みで確かめるまで使えないので安全です。any はチェックがなくなり、never は値が入らない型です。"
-/>
-
 ## Utility Types
 
 すでにある型から新しい型を作る、便利な型が用意されています。これを **Utility Types** といいます。

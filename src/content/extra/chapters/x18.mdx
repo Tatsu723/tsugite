@@ -124,10 +124,3 @@ $ npm run tauri build
 ```
 
 `src-tauri/target/release/bundle/` に、インストーラーが作られます。基本的に、その OS 向けのアプリは、その OS の上でビルドします。
-
-<Quiz
-  q="Tauri のアプリの画面は、何で表示されているでしょう？"
-  choices={["OS に入っている WebView", "アプリに同梱した Chromium", "Rust で描いた独自の画面部品"]}
-  answer={0}
-  explain="Tauri は OS の WebView を使うため、アプリのサイズを小さくできます。Chromium を同梱するのは Electron の方式です。"
-/>

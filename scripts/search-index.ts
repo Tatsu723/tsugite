@@ -106,7 +106,7 @@ function toPlainText(src: string) {
   return s.replace(/\s+/g, ' ').trim();
 }
 
-/** <Quiz q="..." /> のような JSX タグを、属性の文字列だけに置き換える（引用符や {} の中の > に注意して読む） */
+/** <Figure alt="..." /> のような JSX タグを、属性の文字列だけに置き換える（引用符や {} の中の > に注意して読む） */
 function stripJsxTags(s: string) {
   let out = '';
   let i = 0;

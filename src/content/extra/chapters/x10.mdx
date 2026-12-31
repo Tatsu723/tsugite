@@ -119,13 +119,6 @@ app.use("/api/*", cors());  // ほかのドメインのページからの呼び�
 
 <Figure src={figRequestFlow} alt="Hono でリクエストが処理される順番。POST /api/todos のリクエストが、ミドルウェア（logger、cors、ログイン確認）、ルーティング（メソッドとパスで POST /api/todos に振り分け）、zValidator（Zod で形を確かめ、合わなければ 400 を返して終わり）、処理する関数の順に進み、戻り値が 201 Created のレスポンスとして返る" width={1180} height={478} />
 
-<Quiz
-  q="app.get('/api/users/:id', ...) で、/api/users/42 にアクセスされたとき、c.req.param('id') の値は何でしょう？"
-  choices={["\"42\"（文字列）", "42（数値）", "undefined"]}
-  answer={0}
-  explain="パスパラメータは URL の一部なので、いつも文字列です。数値として使うときは Number() で変換します。"
-/>
-
 ## API を試す
 
 ターミナルの `curl` コマンドで試せます。

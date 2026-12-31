@@ -74,13 +74,6 @@ main();
 - `url.searchParams.get("done")` でクエリの値を取り出します。値は文字列で、付いていなければ `null` です。
 - `Response.json(値)` は、値を JSON にしたレスポンスを作ります。
 
-<Quiz
-  q="/items?page=2 というリクエストで、url.searchParams.get('page') の値は何でしょう？"
-  choices={["文字列の \"2\"", "数値の 2", "null"]}
-  answer={0}
-  explain="URL は文字列なので、クエリの値もいつも文字列です。数として使うなら Number で変換し、変換できたかを確かめます。"
-/>
-
 ## ボディを確かめてから使う
 
 ボディは `await request.json()` で読みます。中身は**送った人しだい**なので、`unknown` で受け取り、確かめてから使います。

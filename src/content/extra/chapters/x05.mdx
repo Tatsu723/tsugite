@@ -102,13 +102,6 @@ button.addEventListener("click", () => {
 - `submit`：フォームが送信された（`event.preventDefault()` でページの再読み込みを止める）
 - `keydown`：キーが押された
 
-<Quiz
-  q="document.querySelector('#title') の戻り値の型に null が含まれているのはなぜでしょう？"
-  choices={["その要素がページに存在しないかもしれないから", "要素の中身が空かもしれないから", "TypeScript のバグだから"]}
-  answer={0}
-  explain="セレクタに合う要素が見つからなければ null が返ります。TypeScript はその可能性を型で表しています。"
-/>
-
 ## 開発者ツール
 
 F12 キー（Mac は Cmd+Option+I）で開きます。

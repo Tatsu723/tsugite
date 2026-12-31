@@ -140,13 +140,6 @@ fn read_memo(path: &str) -> Result<String, String> {
 - 成功なら `Ok(値)`、失敗なら `Err(エラー)` を返す
 - `?` は「失敗ならそのエラーをすぐに返し、成功なら中身を取り出す」
 
-<Quiz
-  q="TypeScript の判別可能なユニオンに一番近い Rust の機能はどれでしょう？"
-  choices={["enum と match", "struct", "let mut"]}
-  answer={0}
-  explain="enum は「いくつかの形のどれか」を表し、match で場合分けします。書き忘れはコンパイルエラーになります。"
-/>
-
 ## Tauri コマンド
 
 `#[tauri::command]` を付けた関数は、画面から `invoke` で呼べます。

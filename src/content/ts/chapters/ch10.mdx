@@ -33,13 +33,6 @@ console.log(shout(42));
 if の中では `string` 型、外では残りの `number` 型として扱われます。このように型を狭めていくことを**絞り込み**（narrowing）といいます。
 `value` にマウスを乗せて、型が変わっていることを確かめましょう。
 
-<Quiz
-  q="function f(x: number | boolean) の中で if (typeof x === 'number') { ... } else { ... } と書いたとき、else の中の x の型は？"
-  choices={["boolean", "number", "number | boolean"]}
-  answer={0}
-  explain="number の場合は if 側に入るので、else 側に来るのは残りの boolean だけです。"
-/>
-
 ### 等しいかどうかでの絞り込み
 
 リテラル型のユニオンは、`===` や switch 文でも絞り込めます。

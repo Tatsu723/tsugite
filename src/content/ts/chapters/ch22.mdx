@@ -97,13 +97,6 @@ async function main(): Promise<void> {
 main();
 ```
 
-<Quiz
-  q="async function f(): Promise<string> { return 'hi'; } のとき、const x = await f(); の x の型は？"
-  choices={["string", "Promise<string>", "void"]}
-  answer={0}
-  explain="await は Promise の中身を取り出すので、Promise<string> から string になります。"
-/>
-
 ## 非同期処理の裏側：イベントループ
 
 JavaScript は、**1つの流れ（スレッド）**でしか処理を進められません。それでも待ち時間にほかの処理を進められるのは、「待つ」仕事をブラウザや Node.js に任せているからです。
@@ -129,13 +122,6 @@ console.log("2. すぐ実行");
 <Warning title="重い計算は待てない">
 何十億回もの繰り返しのような**重い計算**は JavaScript 自身が実行するので、`async` を付けても、その間はほかの処理が止まります。
 </Warning>
-
-<Quiz
-  q="console.log('A'); setTimeout(() => console.log('B'), 0); Promise.resolve().then(() => console.log('C')); console.log('D'); の出力順は？"
-  choices={["A → D → C → B", "A → B → C → D", "A → C → B → D"]}
-  answer={0}
-  explain="まず今のコードが最後まで実行され（A, D）、次にマイクロタスクの C、最後にタイマーの行列から B が実行されます。"
-/>
 
 ## fetch で外部のデータを取得する
 

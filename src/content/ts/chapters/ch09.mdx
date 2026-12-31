@@ -87,13 +87,6 @@ Object literal may only specify known properties, and 'club' does not exist in t
 
 型は実行されるときには消えるので、`console.log(Student)` のように値としては使えません。
 
-<Quiz
-  q="type Book = { title: string; price: number }; のとき、型エラーにならないのはどれ？"
-  choices={["{ title: 'こころ', price: 600 }", "{ title: 'こころ' }", "{ title: 'こころ', price: '600円' }"]}
-  answer={0}
-  explain="2つ目は price が足りず、3つ目は price が number ではなく string なのでエラーになります。"
-/>
-
 ### プロパティの型に別の型を使う
 
 小さな型を組み合わせて、大きな型を作れます。
@@ -277,13 +270,6 @@ type BinaryNumberOperator = (a: number, b: number) => number;
 const join: BinaryNumberOperator = (a: string, b: string) => a + b;
 ```
 
-<Quiz
-  q="const f: (s: string) => number = (s) => s.length; のとき、f の型の意味として正しいのは？"
-  choices={["文字列を受け取って数値を返す関数", "数値を受け取って文字列を返す関数", "文字列と数値を受け取る関数"]}
-  answer={0}
-  explain="(引数: 型) => 戻り値の型 の形なので、string を受け取って number を返す関数です。"
-/>
-
 ### 関数を引数に取る関数
 
 **関数を引数として受け取る関数**も作れます。
@@ -414,13 +400,6 @@ const hanako: StudentProgrammer = {
 
 console.log(`${hanako.name}は${hanako.language}を書く学生です`);
 ```
-
-<Quiz
-  q="type A = { x: number }; type B = { y: number }; のとき、A & B 型の値として正しいのは？"
-  choices={["{ x: 1, y: 2 }", "{ x: 1 }", "{ y: 2 }"]}
-  answer={0}
-  explain="& は「両方の条件をすべて満たす」型なので、x と y の両方が必要です。{ x: 1 } や { y: 2 } は A | B 型なら OK です。"
-/>
 
 <Note title="ユニオン型の値の使い方">
 `string | number` 型の値を文字列として使うには、「今は文字列かどうか」を確かめる必要があります。その方法（絞り込み）は次の章で学びます。

@@ -69,13 +69,6 @@ DELETE FROM users WHERE id = 1;
 `UPDATE` や `DELETE` で書き忘れると、**すべての行**が更新・削除されます。先に同じ `WHERE` で `SELECT` して、対象を確かめましょう。
 </Warning>
 
-<Quiz
-  q="users テーブルから、id が 3 の行の name だけを取り出す SQL はどれでしょう？"
-  choices={["SELECT name FROM users WHERE id = 3;", "SELECT users FROM name WHERE id = 3;", "GET name FROM users id 3;"]}
-  answer={0}
-  explain="SELECT 取り出す列 FROM テーブル WHERE 条件; の順に書きます。"
-/>
-
 `sqlite3 shop.db` を実行して、上の SQL を試してみましょう。`.mode box` で結果が見やすくなり、`.quit` で終了します。
 
 <Terminal files={{}} />
@@ -150,12 +143,5 @@ GROUP BY user_id;
 ```sql
 CREATE INDEX idx_posts_user_id ON posts(user_id);
 ```
-
-<Quiz
-  q="記事ごとに書いた人の名前とメールアドレスを毎回保存する設計の問題点はどれでしょう？"
-  choices={["同じ情報が何か所にもあり、変更するときに食い違いが起きやすい", "SQL で検索できなくなる", "記事を2件以上保存できなくなる"]}
-  answer={0}
-  explain="同じ情報は1か所にまとめ、外部キーで参照するのが正規化の考え方です。"
-/>
 
 <Exercise id="x12-join" />
