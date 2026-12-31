@@ -36,8 +36,9 @@ const __s = last(["x"]);
 __expectType<__Equal<typeof __s, string | undefined>>();`,
     forbid: { any: true },
     hints: [
-      '関数名のあとに `<T>` を書き、引数を `items: T[]` にします。',
-      '戻り値の型は `T | undefined` です。',
+      '「何の配列でもよい」ことを、型引数 `T` で表します。',
+      '関数名のあとに `<T>` を書くと、引数や戻り値の型で `T` を使えます。空の配列のときのことも、戻り値の型に入れましょう。',
+      '`function last<T>(items: ＿＿): ＿＿ { ... }` の形です。最後の要素の添字は `items.length - 1` です。',
     ],
   },
   {
@@ -68,7 +69,11 @@ __expectType<__Equal<typeof __s, string | undefined>>();`,
     typeTests: `const __x = firstOr([1, 2], 0);
 __expectType<__Equal<typeof __x, number>>();`,
     forbid: { any: true },
-    hints: ['`function firstOr<T>(items: T[], fallback: T): T { ... }`', '`items.length === 0` のときに `fallback` を返します。'],
+    hints: [
+      '配列の要素も、既定値も、戻り値も、同じ型 `T` です。',
+      '空かどうかは `items.length` で調べられます。',
+      '`function firstOr<T>(items: ＿＿, fallback: ＿＿): ＿＿ { ... }` の形です。中では、先に空の場合を処理します。',
+    ],
   },
   {
     id: 'ch13-3',
@@ -106,7 +111,11 @@ console.log(\`\${b.data.length}件\`);
 __expectType<__Equal<ApiResponse<string[]>, { ok: boolean; data: string[] }>>();`,
     expectedOutput: '42\n3件',
     forbid: { any: true },
-    hints: ['型の名前のあとに `<T>` を付けると、型引数を受け取れるようになります。', '`type ApiResponse<T> = { ok: boolean; data: T };`'],
+    hints: [
+      '`data` の型だけが、使うたびに変わります。変わる部分を型引数にします。',
+      '型の名前のあとに `<T>` を付けると、型引数を受け取れるようになります。',
+      '`type ApiResponse＿＿ = { ok: boolean; data: ＿＿ };` の形です。',
+    ],
   },
   {
     id: 'ch13-4',
@@ -142,8 +151,9 @@ console.log(mapArray([1, 2, 3], (n) => n * 10));
 __expectType<__Equal<typeof __r, string[]>>();`,
     forbid: { any: true },
     hints: [
-      '型引数を2つ使います：`function mapArray<T, U>(items: T[], f: (item: T) => U): U[]`',
-      '結果を入れる配列 `const result: U[] = [];` を用意して、for...of で `f(item)` を push します。',
+      '受け取る配列の要素の型と、返す配列の要素の型は違うことがあります。型引数を2つ使いましょう。',
+      '`function mapArray<T, U>(items: ＿＿, f: (item: T) => ＿＿): ＿＿` の形で宣言します。',
+      '空の配列 `const result: U[] = [];` を用意し、for...of で1つずつ `f` に渡した結果を追加します。',
     ],
   },
 ];

@@ -34,7 +34,11 @@ console.log(\`\${hanako.name}（\${hanako.age}歳・\${hanako.faculty}）\`);
 `,
     typeTests: `__expectType<__Equal<Student, { name: string; age: number; faculty: string }>>();`,
     expectedOutput: '佐藤花子（19歳・工学部）',
-    hints: ['`プロパティ名: 型;` を1行ずつ書きます。', '`name: string;` `age: number;` `faculty: string;` の3行です。'],
+    hints: [
+      'どんな名前のプロパティがあり、それぞれどんな種類の値が入るかを整理しましょう。',
+      '`プロパティ名: 型;` を1行ずつ書きます。',
+      '`type 名前 = { name: ＿＿; age: ＿＿; faculty: ＿＿; };` の形です。',
+    ],
   },
   {
     id: 'ch09-2',
@@ -80,7 +84,11 @@ console.log(averageAge(students));
       { expr: 'averageAge([{ name: "A", age: 18 }])', expected: '18' },
       { expr: 'averageAge([{ name: "A", age: 18 }, { name: "B", age: 21 }])', expected: '19.5' },
     ],
-    hints: ['for...of で1人ずつ取り出し、`s.age` を足していきます。', '最後に `list.length` で割ります。'],
+    hints: [
+      '平均年齢は「年齢の合計 ÷ 人数」です。',
+      'for...of で1人ずつ取り出すと、`s.age` でその人の年齢がわかります。',
+      '合計用の `let total: number = 0;` を用意し、`for (const s of list) { total += ＿＿; }` のあとで、`return ＿＿ / ＿＿;` します。',
+    ],
   },
   {
     id: 'ch09-3',
@@ -160,7 +168,11 @@ console.log(square(3));
       { expr: 'square(0)', expected: '0' },
       { expr: 'square(-4)', expected: '16' },
     ],
-    hints: ['`const 名前 = (引数: 型): 戻り値の型 => 式;` の形で書きます。', '`const square = (n: number): number => n * n;`'],
+    hints: [
+      'アロー関数は、`function` と `return` を省いた短い書き方です。',
+      '`const 名前 = (引数: 型): 戻り値の型 => 式;` の形で書きます。',
+      '`const square = (n: ＿＿): ＿＿ => ＿＿;` の形です。',
+    ],
   },
   {
     id: 'ch09-5',
@@ -187,9 +199,9 @@ console.log(applyTwice((n) => n + 3, 10));
       { expr: 'applyTwice((n) => n - 1, 0)', expected: '-2' },
     ],
     hints: [
-      '引数 `f` に型注釈がないため、型エラー（暗黙の any）になっています。関数の型は `(n: number) => number` と書きます。',
-      '1回適用した結果 `f(x)` に、もう一度 `f` を適用します。',
-      '`return f(f(x));`',
+      '引数 `f` に型注釈がないため、型エラー（暗黙の any）になっています。`f` は「数値を受け取って数値を返す関数」です。',
+      '関数の型は `(引数名: 型) => 戻り値の型` と書きます。',
+      '1回適用した結果は `f(x)` です。その結果に、もう一度 `f` を適用するには `f(＿＿)` と書きます。',
     ],
   },
   {
@@ -226,7 +238,11 @@ move("left");
 `,
     typeTests: `__expectType<__Equal<Direction, "up" | "down" | "left" | "right">>();`,
     expectedOutput: 'up に動きます\nleft に動きます',
-    hints: ['リテラル型を `|` でつなぎます。', '`type Direction = "up" | "down" | "left" | "right";` に直すと、`move("forward")` が型エラーになります。その行を消しましょう。'],
+    hints: [
+      '`string` だと、どんな文字列でも入ってしまいます。入れてよい文字列だけを並べた型にしましょう。',
+      'リテラル型を `|` でつなぎます。',
+      '`type Direction = "up" | ＿＿ | ＿＿ | ＿＿;` に直すと、間違った方向を渡している行が型エラーになります。その行を消しましょう。',
+    ],
   },
   {
     id: 'ch09-7',
@@ -315,8 +331,8 @@ console.log(counter());
     ],
     hints: [
       '戻り値の型 `() => number` は「引数なしで数値を返す関数」です。',
-      '`makeCounter` の中で `let count = 0;` を用意し、`count` を1増やして返すアロー関数を `return` します。',
-      '内側の関数は、外側の変数 `count` を覚え続けます（スコープの性質です）。',
+      '内側の関数は、外側の変数を覚え続けます（スコープの性質です）。数を覚える変数は、どこに用意すればよいでしょうか。',
+      '`let count: number = 0;` のあとに、`return () => { ＿＿ };` と書きます。中では、`count` を1増やしてから返します。',
     ],
   },
 ];

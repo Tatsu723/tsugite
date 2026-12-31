@@ -37,8 +37,9 @@ console.log(parseAge("20"));
       { expr: 'parseAge("151")', throws: '年齢は0〜150の整数で入力してください' },
     ],
     hints: [
-      'まず `const age = Number(input);` で数値にします。',
-      '「整数でない」「0 より小さい」「150 より大きい」のどれかなら `throw new Error("...")` します。`||` でつなげましょう。',
+      'まず数値に変換し、それから「正しい年齢ではない」条件を調べます。',
+      '正しくないのは、「整数でない」「0 より小さい」「150 より大きい」のどれかのときです。`||` でつなげましょう。',
+      '`if (＿＿ || ＿＿ || ＿＿) { throw new Error("..."); }` のあとで、数値を返します。',
     ],
   },
   {
@@ -88,7 +89,11 @@ run(() => {
 `,
     expectedOutput: 'エラー: 在庫が足りません\nエラー: 不明なエラー',
     forbid: { any: true, assertion: true },
-    hints: ['`error` は `unknown` 型です。`as` を使わずに絞り込みましょう。', '`if (error instanceof Error) { ... } else { ... }`'],
+    hints: [
+      '`error` は `unknown` 型です。何が投げられたかわからないので、`as` を使わずに絞り込みましょう。',
+      'クラスのインスタンスかどうかは、`instanceof` で調べられます。',
+      '`if (error instanceof ＿＿) { ＿＿ } else { ＿＿ }` の形です。',
+    ],
   },
   {
     id: 'ch19-3',
@@ -134,7 +139,11 @@ if (r.ok) {
       { expr: 'safeParseAge("-3")', expected: '({ ok: false, error: "年齢は0〜150の整数で入力してください" })' },
       { expr: 'safeParseAge("0")', expected: '({ ok: true, value: 0 })' },
     ],
-    hints: ['判定の部分は問題1と同じです。`throw` の代わりに `return { ok: false, error: "..." }` します。', '成功したときは `return { ok: true, value: age };`'],
+    hints: [
+      '正しい年齢かどうかの判定は、問題1と同じです。',
+      '`throw` の代わりに、失敗を表すオブジェクトを `return` します。',
+      '失敗は `{ ok: ＿＿, error: ＿＿ }`、成功は `{ ok: ＿＿, value: ＿＿ }` の形です。',
+    ],
   },
 ];
 

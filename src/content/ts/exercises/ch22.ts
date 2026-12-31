@@ -43,7 +43,11 @@ main();
         expected: 'true',
       },
     ],
-    hints: ['`return new Promise((resolve) => { ... });` の形で書きます。', '`setTimeout` で `ms` ミリ秒後に `resolve()` を呼びます。'],
+    hints: [
+      '「時間がたったら完了する Promise」を、自分で作って返します。',
+      'Promise は `new Promise((resolve) => { ... })` で作り、`resolve()` を呼ぶと完了します。待つには `setTimeout` を使います。',
+      '`return new Promise((resolve) => { setTimeout(＿＿, ＿＿); });` の形です。',
+    ],
   },
   {
     id: 'ch22-2',
@@ -114,8 +118,9 @@ main();
 `,
     expectedOutput: '[x] レポートを書く\n[ ] 教材の「非同期処理」の章を読む',
     hints: [
-      '`const res = await fetch(URL);` のあと、`const todos: Todo[] = await res.json();` で型を付けます。',
-      'for...of で1件ずつ表示します。`todo.completed ? "[x]" : "[ ]"` で印を選べます。',
+      '「リクエストを送って返事を待つ」「JSON を読む」「1件ずつ表示する」の3つに分けて考えます。',
+      '`fetch(URL)` も `res.json()` も Promise を返すので、どちらにも `await` が必要です。受け取る変数には型を付けます。',
+      '`const todos: ＿＿ = await res.json();` のあと、for...of で表示します。印は `todo.completed ? ＿＿ : ＿＿` で選べます。',
     ],
   },
   {
@@ -167,8 +172,9 @@ main();
       { expr: 'fetchUserName(99)', expected: '"見つかりません"' },
     ],
     hints: [
-      'URL はテンプレートリテラルで `` `https://api.example.com/users/${id}` `` と作れます。',
-      '`if (!res.ok) { return "見つかりません"; }` を、`res.json()` より前に書きます。',
+      'URL の最後の `ID` は、引数によって変わります。テンプレートリテラルで組み立てましょう。',
+      '見つからなかったかどうかは、`res.json()` を読む**前に** `res.ok` で確かめます。',
+      '`if (＿＿) { return "見つかりません"; }` のあと、`const user: User = await ＿＿;` で読み、名前を返します。',
     ],
   },
 ];

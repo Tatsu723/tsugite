@@ -27,7 +27,11 @@ console.log(doubleEvens([1, 2, 3, 4]));
       { expr: 'doubleEvens([1, 3, 5])', expected: '[]' },
       { expr: 'doubleEvens([10, 11, 12])', expected: '[20, 24]' },
     ],
-    hints: ['まず `nums.filter((n) => ...)` で偶数だけ残します。', '続けて `.map((n) => n * 2)` で2倍にします。'],
+    hints: [
+      '「偶数だけ残す」と「2倍にする」の2つに分けて考えます。',
+      '残すのは `filter`、1つずつ変えるのは `map` です。メソッドは続けて書けます。',
+      '`return nums.filter((n) => ＿＿).map((n) => ＿＿);` の形です。',
+    ],
   },
   {
     id: 'ch12-2',
@@ -66,7 +70,11 @@ console.log(totalPrice(cart));
       { expr: 'totalPrice([])', expected: '0' },
       { expr: 'totalPrice([{ name: "A", price: 1000, quantity: 1 }])', expected: '1000' },
     ],
-    hints: ['`items.reduce((sum, item) => ..., 0)` の形で書きます。', 'コールバックでは `sum + item.price * item.quantity` を返します。'],
+    hints: [
+      '`reduce` は、「ここまでの合計」と「今の要素」から「新しい合計」を作ることを繰り返します。',
+      'はじめの合計は `0` です。`items.reduce((sum, item) => ..., 0)` の形で書きます。',
+      '`...` には「ここまでの合計 ＋ この商品の小計」を書きます。小計は、`item` のどのプロパティから求められるでしょうか。',
+    ],
   },
   {
     id: 'ch12-3',
@@ -112,7 +120,11 @@ console.log(findUserName(users, 2));
 console.log(findUserName(users, 99));
 `,
     expectedOutput: '鈴木\n不明なユーザー',
-    hints: ['`find` の結果は `User | undefined` です。', '`user?.name ?? "不明なユーザー"` と書けます。'],
+    hints: [
+      '`find` は、見つからないと `undefined` を返します。だから、結果の型は `User | undefined` です。',
+      '「null と undefined」の章の `?.` と `??` を組み合わせると、短く書けます。',
+      '`return user＿＿name ＿＿ "不明なユーザー";` の形です。',
+    ],
   },
   {
     id: 'ch12-4',
@@ -162,7 +174,11 @@ console.log(adultNames(people));
       { expr: '(adultNames(people), people[0].name)', expected: '"佐藤"' },
       { expr: 'adultNames([{ name: "A", age: 10 }])', expected: '[]' },
     ],
-    hints: ['`filter` → `sort` → `map` の順につなげます。', '`filter` が新しい配列を作るので、そのあとの `sort` は元の配列 `people` を変えません。'],
+    hints: [
+      '「18歳以上を残す」「年齢順に並べる」「名前だけにする」の3つに分けて考えます。',
+      '`filter`、`sort`、`map` を使います。名前だけにしてしまうと、年齢で並べられなくなることに注意しましょう。',
+      '`list.filter((p) => ＿＿).sort((a, b) => ＿＿).map((p) => ＿＿)` の形です。`filter` が新しい配列を作るので、元の `people` は変わりません。',
+    ],
   },
 ];
 

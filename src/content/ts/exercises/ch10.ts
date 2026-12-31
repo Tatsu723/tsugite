@@ -34,7 +34,11 @@ console.log(formatId("ab-1"));
       { expr: 'formatId(0)', expected: '"#0"' },
       { expr: 'formatId("XYZ")', expected: '"XYZ"' },
     ],
-    hints: ['`typeof id === "number"` で、数値の場合を先に処理しましょう。', '数値の場合に `return` したあとは、`id` は `string` に絞り込まれます。'],
+    hints: [
+      '`id` が数値のときと文字列のときで、することが違います。まず、どちらの型なのかを調べます。',
+      '型を調べるには `typeof` を使います。片方の場合に `return` すると、そのあとの `id` は残りの型に絞り込まれます。',
+      '`if (typeof id === ＿＿) { return ＿＿; }` のあとに、もう片方の場合の `return` を書きます。',
+    ],
   },
   {
     id: 'ch10-2',

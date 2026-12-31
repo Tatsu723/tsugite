@@ -100,7 +100,8 @@ console.log(area({ kind: "square", size: 3 }));
     expectedOutput: '12\n9',
     hints: [
       'エラーメッセージを読むと、`{ kind: "square"; size: number; }` が `never` に入れられない、と言っています。',
-      '`case "square":` を追加して、`shape.size * shape.size` を返しましょう。`default` の部分は消さずに残します。',
+      '`switch` 文に、まだ書かれていない種類があるということです。`default` の部分は消さずに残します。',
+      '`case ＿＿:` を追加して、正方形の面積を `return` しましょう。1辺の長さは `shape.size` です。',
     ],
   },
   {
