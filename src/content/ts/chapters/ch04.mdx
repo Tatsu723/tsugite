@@ -62,74 +62,28 @@ Cannot assign to 'limit' because it is a constant.
 - 2単語以上は `totalPrice` のように、2語目以降の先頭を大文字にします。
 - `a` より `price` のように、**中身がわかる名前**を付けましょう。
 
-## 型注釈
+## TypeScriptならではのポイント
 
-変数名のあとに `: 型` を書くと、入れる値の型を決められます。これを**型注釈**といいます。
+JavaScriptでは、`const` の変数に再代入する間違いも、**その行を実行するまで**わかりません。
 
-```ts
-const userName: string = "佐藤";
-let age: number = 20;
-const isStudent: boolean = true;
-
-console.log(`${userName}さん（${age}歳）学生: ${isStudent}`);
+```js
+const limit = 10;
+console.log("計算を始めます"); // ここまでは動いてしまう
+limit = 20; // TypeError: Assignment to constant variable.
 ```
 
-その型の値しか入れられません。
+TypeScriptでは、書いた時点で型エラーになります。名前を打ち間違えたときも同じです。
 
 ```ts
-let age: number = 20;
-age = "二十歳";
+const totalPrice = 1200;
+console.log(totalPrise);
 ```
 
 ```error
-Type 'string' is not assignable to type 'number'.
-（型 'string' を型 'number' に割り当てることはできません）
-```
-
-## 型推論
-
-型注釈を書かなくても、TypeScriptは代入された値から型を決めてくれます。これを**型推論**といいます。
-
-```ts
-let score = 80; // number と推論される
-score = "満点";
-```
-
-変数名にマウスを乗せると、推論された型を確認できます。
-
-<Note title="型注釈を書く？書かない？">
-`let count = 0` のように型が明らかなときは、省略するのが一般的です。ただし、最初のうちは**練習のために書く**ことをおすすめします。
-</Note>
-
-### const とリテラル型
-
-`const` の変数にマウスを乗せてみましょう。
-
-```ts
-const language = "TypeScript";
-let message = "TypeScript";
-```
-
-`language` の型は、`string` ではなく `"TypeScript"` です。`const` は値が変わらないので、より細かく推論されます。これを**リテラル型**といいます（「型エイリアス」の章）。
-
-## TypeScriptならではのポイント
-
-JavaScriptでは、数値の変数に文字列を入れてもエラーにならず、計算結果がおかしくなります。
-
-```js
-let total = 100;
-total = "200"; // 何も言われない
-console.log(total + 50); // "20050"（文字列の連結になってしまう）
-```
-
-TypeScriptでは、`total = "200"` と書いた時点で型エラーになります。
-
-```ts
-let total = 100;
-total = "200";
-console.log(total + 50);
+Cannot find name 'totalPrise'. Did you mean 'totalPrice'?
+（'totalPrise' という名前が見つかりません。'totalPrice' のことですか？）
 ```
 
 <TsPoint>
-型エラーは、**間違った値が入り込む入り口**でバグを止めてくれます。
+どの変数があり、どれが再代入できるかを、TypeScriptは実行する前に確かめています。次の章では、変数に入る**値の種類**（型）を学びます。
 </TsPoint>

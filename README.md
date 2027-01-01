@@ -4,7 +4,7 @@ https://types-tips.app/
 
 プログラミング初学者が TypeScript を軸に学ぶための学習 Web アプリです。
 名前の「TSugite」は TS（TypeScript）と「継ぎ手」を重ねたもので、「つぎて」と読みます。木材をしっかり組み合わせる継ぎ手のように、TypeScript を軸にアプリ開発の知識をつないでいく教材です（旧名「TypeS（チップス）」「TypeScriptから始めるアプリ開発大全」）。
-仕様書にもとづく雛形で、**TypeScript編（第0〜24章）の本文と演習問題**を収録しています。
+仕様書にもとづく雛形で、**TypeScript編（第0〜25章）の本文と演習問題**を収録しています。
 周辺知識編（全34章）は読み物が中心で、コードを書く演習（React・Hono・Node.js・Tauri・Rust）は本文の途中に置き、ブラウザで採点します。
 
 ## 使い方
@@ -112,7 +112,7 @@ MDX では本文中の `{` `<` が JSX として解釈されるので、コー�
 
 ## 決めたこと・今後の検討事項
 
-- **第22章の fetch**：オフラインでも採点が安定するよう、アプリ内のモック API（`https://api.example.com`、`src/runtime/mockApi.ts`）を採用。それ以外の URL は実際の fetch に流れます。
+- **「非同期処理」の章の fetch**：オフラインでも採点が安定するよう、アプリ内のモック API（`https://api.example.com`、`src/runtime/mockApi.ts`）を採用。それ以外の URL は実際の fetch に流れます。
 - **バージョン固定**：Monaco は `0.52.2`（`monaco.languages.typescript` API が安定している版）、TypeScript は `5.9`（検証スクリプトで Compiler API を使うため）に固定しています。
 - **検証スクリプトと実機の差**：ブラウザは ES Modules（Blob URL）で実行し、検証スクリプトは CommonJS に変換して Node.js で実行します。採点ロジック（`grade.ts` / `testRunner.ts` / `format.ts`）は共通です。
 - 仕様書 7章の未決事項（AI による解説、ログイン、執筆体制、第20章の扱い）は未着手です。

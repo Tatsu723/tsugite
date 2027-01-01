@@ -2,31 +2,6 @@ import type { Exercise } from '../../types';
 
 const exercises: Exercise[] = [
   {
-    id: 'ch04-1',
-    title: '型エラーのあるコードを直す',
-    kind: 'fix',
-    prompt: `このコードには型エラーがあります。エラーメッセージを読んで直し、次のように出力されるようにしましょう。
-
-\`\`\`
-佐藤さんは21歳です
-\`\`\``,
-    initial: `const userName: string = "佐藤";
-let age: number = "20";
-age = age + 1;
-console.log(\`\${userName}さんは\${age}歳です\`);
-`,
-    solution: `const userName: string = "佐藤";
-let age: number = 20;
-age = age + 1;
-console.log(\`\${userName}さんは\${age}歳です\`);
-`,
-    expectedOutput: '佐藤さんは21歳です',
-    hints: [
-      '`age` は `number` 型なのに、`"20"` という文字列を入れようとしています。',
-      '`"20"` のクォートを外して、数値の `20` にしましょう。',
-    ],
-  },
-  {
     id: 'ch04-2',
     title: '再代入できるようにする',
     kind: 'fix',
@@ -37,14 +12,14 @@ console.log(\`\${userName}さんは\${age}歳です\`);
 1
 2
 \`\`\``,
-    initial: `const count: number = 0;
+    initial: `const count = 0;
 console.log(count);
 count = count + 1;
 console.log(count);
 count = count + 1;
 console.log(count);
 `,
-    solution: `let count: number = 0;
+    solution: `let count = 0;
 console.log(count);
 count = count + 1;
 console.log(count);
@@ -55,43 +30,39 @@ console.log(count);
     hints: ['エラーメッセージは `Cannot assign to \'count\' because it is a constant.` です。', '再代入する変数は `const` ではなく `let` で宣言します。'],
   },
   {
-    id: 'ch04-3',
-    title: '型注釈を付けて変数を宣言する',
-    kind: 'type',
-    prompt: `下の \`console.log\` で使われている3つの変数を、**型注釈を付けて** \`const\` で宣言しましょう。
-
-- \`title\`：\`string\` 型、値は \`"TypeScript入門"\`
-- \`pages\`：\`number\` 型、値は \`240\`
-- \`isPublished\`：\`boolean\` 型、値は \`true\`
-
-正しく書けると、次のように出力されます。
+    id: 'ch04-4',
+    title: '2つの変数の値を入れかえる',
+    kind: 'output',
+    prompt: `\`left\` と \`right\` の**値を入れかえて**、次のように出力されるようにしましょう。\`"赤"\` と \`"青"\` は書き直さず、変数を使って入れかえます。
 
 \`\`\`
-『TypeScript入門』は240ページ
-公開中: true
+左: 青
+右: 赤
 \`\`\``,
-    initial: `// ここに3つの変数を宣言しよう
+    initial: `let left = "赤";
+let right = "青";
+
+// ここで left と right の値を入れかえよう
 
 
-console.log(\`『\${title}』は\${pages}ページ\`);
-console.log(\`公開中: \${isPublished}\`);
+console.log("左:", left);
+console.log("右:", right);
 `,
-    solution: `const title: string = "TypeScript入門";
-const pages: number = 240;
-const isPublished: boolean = true;
+    solution: `let left = "赤";
+let right = "青";
 
-console.log(\`『\${title}』は\${pages}ページ\`);
-console.log(\`公開中: \${isPublished}\`);
+const temp = left;
+left = right;
+right = temp;
+
+console.log("左:", left);
+console.log("右:", right);
 `,
-    // boolean は true | false のユニオンなので、typeof で調べると制御フロー解析で true に絞り込まれてしまう。
-    // そのため型テストは string と number の2つだけにしている
-    typeTests: `__expectType<__Equal<typeof title, string>>();
-__expectType<__Equal<typeof pages, number>>();`,
-    expectedOutput: '『TypeScript入門』は240ページ\n公開中: true',
+    expectedOutput: '左: 青\n右: 赤',
     hints: [
-      '変数を1つ作るたびに、「名前」「型」「値」の3つを決めます。',
-      '`const 変数名: 型 = 値;` の形で書きます。',
-      '型注釈を付けずに `const title = "TypeScript入門";` と書くと、型は `string` ではなくリテラル型 `"TypeScript入門"` になってしまいます。変数名のあとの `: 型` を忘れていないか確かめましょう。',
+      '`left = right;` を先に実行すると、`left` に入っていた `"赤"` はどうなるでしょうか。',
+      '上書きされる前に、`left` の値を別の変数に取っておきます。',
+      '`const temp = left;` で取っておき、`left = right;` のあとで `right` に戻します。',
     ],
   },
 ];
