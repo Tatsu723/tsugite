@@ -5,7 +5,7 @@
 - **章ごとの HTML**：`scripts/seo.ts`（ビルド時に `dist/learn/<編>/<章>.html` を書き出す）
   - 中身は同じ画面で、`<title>`・説明文・canonical・OGP・パンくずの構造化データだけを章ごとに入れています。
   - JavaScript を動かす前から何のページか分かるので、検索結果のタイトルと説明文が章ごとになります。
-  - 例：「変数と型｜TypeScript編｜TSugite（つぎて）」
+  - 例：「変数｜TypeScript編｜TSugite（つぎて）」
 - **`sitemap.xml`**：すべてのページの一覧。ビルド時に作ります。
 - **`public/robots.txt`**：すべてのページを許可し、`/api/` だけを除外。サイトマップの場所も書いてあります。
 - **ページを移動したとき**：`src/app/usePageMeta.ts` が `<title>` と説明文を書き換えます。

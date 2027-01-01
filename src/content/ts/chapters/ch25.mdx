@@ -1,0 +1,224 @@
+import figCh25ValueKinds from '../figures/ch25-value-kinds.png';
+import figCh25TypeAsSet from '../figures/ch25-type-as-set.png';
+
+## 型とは何か
+
+**型**（データ型）は、値の**種類**です。`42` は `number`、`"42"` は `string` という型の値です。
+
+見た目が似ていても、型が違えば**別の値**で、できることも違います。
+
+```ts
+console.log(42 + 1);   // 数値の足し算
+console.log("42" + 1); // 文字列の連結
+```
+
+型がわかると、次の2つが決まります。
+
+- **どんな値があるか**：`boolean` なら `true` と `false` の2つだけ
+- **何ができるか**：`number` ならかけ算ができ、`string` ならできない
+
+<Note title="コンピュータの中では、どれも0と1の並び">
+数値も文字列も、メモリの中では0と1の並びです。同じ並びでも、数値として読むか文字として読むかで、意味が変わります。型は、その値を**どう読み、どう扱うか**の決まりでもあります（周辺知識編の「コンピュータの仕組み」の章）。
+</Note>
+
+## リテラル：値をそのまま書いたもの
+
+`42` や `"こんにちは"` のように、コードに**値を直接書いたもの**を**リテラル**といいます。書き方によって、値の型が決まります。
+
+- **数値リテラル** … `42`、`3.14`
+- **文字列リテラル** … `"こんにちは"`、`'TypeScript'`
+- **真偽値リテラル** … `true`、`false`
+
+```ts
+const price = 1200; // 1200 はリテラル。price は変数なので、リテラルではない
+const total = price * 3; // 3 はリテラル。price * 3 は式
+
+console.log(total);
+console.log(1_000_000); // 桁の区切りに _ を入れられる
+```
+
+`` `1 + 2 は ${1 + 2}` `` の「テンプレート**リテラル**」も、このあと学ぶ配列の `[1, 2, 3]` やオブジェクトの `{ name: "佐藤" }` も、値をその場に書くリテラルの仲間です。
+
+## プリミティブとオブジェクト
+
+TypeScriptの値は、大きく2つに分かれます。
+
+- **プリミティブ** … それ以上分けられない、1つの値
+- **オブジェクト** … 値をまとめたものなど、プリミティブ以外のすべて
+
+<Figure src={figCh25ValueKinds} alt="値の分類。プリミティブは number・string・boolean・undefined・null・bigint・symbol の7種類。オブジェクトには、配列・オブジェクト・関数がある" width={1100} height={388} />
+
+オブジェクトのほうは、「配列」「関数」「オブジェクト」の章で順番に学びます。
+
+### プリミティブ型は7種類
+
+よく使うのは、はじめの3つです。
+
+- `number` … 数値
+- `string` … 文字列
+- `boolean` … 真偽値
+- `undefined` と `null` … 「値がない」ことを表す（「null と undefined」の章）
+- `bigint` … とても大きな整数。`42n` のように `n` を付けて書く
+- `symbol` … ほかと絶対に重ならない目印。この教材では使わない
+
+`typeof` で確かめてみましょう。
+
+```ts
+console.log(typeof 42);
+console.log(typeof "42");
+console.log(typeof true);
+console.log(typeof undefined);
+console.log(typeof 42n);
+console.log(typeof [72, 95]); // 配列はオブジェクトの仲間
+```
+
+<Warning title="typeof null は object になる">
+`null` はプリミティブですが、`typeof null` の結果は `"object"` です。JavaScriptが作られたころの間違いが、そのまま残っています。
+</Warning>
+
+### プリミティブの値は変えられない
+
+プリミティブの値**そのもの**は、書き換えられません。たとえば `toUpperCase()` は、元の文字列を変えるのではなく、**新しい文字列**を作ります。
+
+```ts
+let word = "cat";
+
+console.log(word.toUpperCase()); // 大文字にした、新しい文字列
+console.log(word); // 元の文字列は変わらない
+
+word = "dog"; // 変数に入れる値を、別の値に取り替える
+console.log(word);
+```
+
+`word = "dog"` も、`"cat"` という値が `"dog"` に変わったのではありません。**変数に入っている値を取り替えた**だけです。
+
+一方、オブジェクトは中身を書き換えられます。この違いは「値と参照」の章で大切になります。
+
+## number と string をもう少しくわしく
+
+### 整数も小数も number
+
+整数用と小数用の型を分ける言語もありますが、TypeScriptではどちらも `number` です。
+
+```ts
+console.log(typeof 3, typeof 3.14);
+console.log(0.1 + 0.2);
+```
+
+`0.1 + 0.2` は、ぴったり `0.3` になりません。`number` は決まった桁数の2進数で値を表すので、`0.1` のような小数には**ごくわずかな誤差**が出ます。
+
+<Hint title="お金の計算は整数で">
+誤差が困る計算では、`1.5` 千円ではなく `1500` 円のように、整数になる単位で扱うのが基本です。
+</Hint>
+
+### 数字の並びでも、計算しないなら string
+
+郵便番号や電話番号は、数字が並んでいても足したり掛けたりしません。数値にすると先頭の `0` も消えてしまうので、`string` にします。
+
+```ts
+const zipCode = "0600001";
+const phone = "09012345678";
+
+console.log(zipCode, phone);
+```
+
+「数字かどうか」ではなく、「**計算するかどうか**」で選びましょう。
+
+## 型注釈
+
+変数名のあとに `: 型` を書くと、入れる値の型を決められます。これを**型注釈**といいます。
+
+```ts
+const userName: string = "佐藤";
+let age: number = 20;
+const isStudent: boolean = true;
+
+console.log(`${userName}さん（${age}歳）学生: ${isStudent}`);
+```
+
+その型の値しか入れられません。
+
+```ts
+let age: number = 20;
+age = "二十歳";
+```
+
+```error
+Type 'string' is not assignable to type 'number'.
+（型 'string' を型 'number' に割り当てることはできません）
+```
+
+## 型推論
+
+型注釈を書かなくても、TypeScriptは代入された値から型を決めてくれます。これを**型推論**といいます。
+
+```ts
+let score = 80; // number と推論される
+score = "満点";
+```
+
+変数名にマウスを乗せると、推論された型を確認できます。
+
+<Note title="型注釈を書く？書かない？">
+`let count = 0` のように型が明らかなときは、省略するのが一般的です。ただし、最初のうちは**練習のために書く**ことをおすすめします。
+</Note>
+
+## リテラル型：値が1つだけの型
+
+型は、「**その型に入る値の集まり**」と考えることもできます。`boolean` は `true` と `false` の2つの集まり、`string` はすべての文字列の集まりです。
+
+では、**値が1つだけ**の集まりはどうでしょうか。これも型になり、**リテラル型**といいます。
+
+<Figure src={figCh25TypeAsSet} alt="型を値の集まりとして表した図。string にはすべての文字列、number にはすべての数値、boolean には true と false が入る。string の中に、値が「TypeScript」1つだけのリテラル型がある" width={1100} height={376} />
+
+`const` の変数にマウスを乗せてみましょう。
+
+```ts
+const language = "TypeScript"; // "TypeScript" 型
+let message = "TypeScript"; // string 型
+
+console.log(language, message);
+```
+
+- `const` は値が変わらないので、`"TypeScript"` だけが入る型だと推論されます。
+- `let` はあとで別の文字列を入れるかもしれないので、`string` と推論されます。
+
+`"TypeScript"` は必ず文字列なので、`string` の変数に入れられます。逆に、`string` は `"TypeScript"` とは限らないので、入れられません。
+
+```ts
+let message = "TypeScript"; // string 型
+const language: "TypeScript" = message;
+```
+
+```error
+Type 'string' is not assignable to type '"TypeScript"'.
+（型 'string' を型 '"TypeScript"' に割り当てることはできません）
+```
+
+「`"up"` か `"down"` のどちらか」のように組み合わせると、とても便利です（「型エイリアス」の章）。
+
+<Note title="リテラルとリテラル型">
+**リテラル**は「値の書き方」、**リテラル型**は「値が1つだけの型」です。`const language: "TypeScript" = "TypeScript";` では、`:` の右がリテラル型、`=` の右がリテラルです。
+</Note>
+
+## TypeScriptならではのポイント
+
+JavaScriptにも型はありますが、変数にはどの型の値でも入ります。そのため、計算結果がおかしくなっても気づけません。
+
+```js
+let total = 100;
+total = "200"; // 何も言われない
+console.log(total + 50); // "20050"（文字列の連結になってしまう）
+```
+
+TypeScriptでは、`total = "200"` と書いた時点で型エラーになります。
+
+```ts
+let total = 100;
+total = "200";
+console.log(total + 50);
+```
+
+<TsPoint>
+JavaScriptでは**値**だけに型があり、TypeScriptでは**変数**にも型があります。だから、**間違った値が入り込む入り口**でバグを止められます。
+</TsPoint>
