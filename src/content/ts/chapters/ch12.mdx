@@ -99,6 +99,8 @@ myForEach(fruits, (fruit) => {
 | `map` | 今の要素 | 新しい配列に入れる |
 | `filter` | 今の要素 | `true` なら、その要素を残す |
 | `find` | 今の要素 | `true` なら、その要素を返して終わる |
+| `some` | 今の要素 | 1つでも `true` なら、全体の答えが `true` |
+| `every` | 今の要素 | すべて `true` なら、全体の答えが `true` |
 | `reduce` | これまでの結果と、今の要素 | 次の呼び出しに引き継ぐ |
 
 <Figure src={figCh12MapFilterReduce} alt="[100, 250, 380] に map・filter・reduce を使ったときの結果を並べた図" width={1180} height={500} />
@@ -183,6 +185,63 @@ const users: User[] = [{ id: 1, name: "佐藤" }];
 const userName: string = users.find((u) => u.id === 99)?.name ?? "該当なし";
 console.log(userName);
 ```
+
+## some / every：条件に合うかどうかを調べる
+
+要素そのものではなく、**条件に合うかどうか**を `true` / `false` で知りたいときに使います。
+
+- `some` … 条件に合う要素が**1つでもあるか**（some は「いくつかの」）
+- `every` … **すべての**要素が条件に合うか（every は「すべての」）
+
+```ts
+const scores: number[] = [72, 45, 88];
+
+const hasFailed: boolean = scores.some((score) => score < 60);
+const allPassed: boolean = scores.every((score) => score >= 60);
+
+console.log(hasFailed); // 60点未満の人が1人でもいるか
+console.log(allPassed); // 全員が60点以上か
+```
+
+`score` には、`scores` の要素が1つずつ入ります。コールバック関数は、その1つが条件に合うかを返します。
+
+### 答えが決まったら、そこで終わる
+
+`some` と `every` は、**答えが決まった時点で残りの要素を調べません**。
+
+<EvalSteps
+  title="[72, 45, 88].some((score) => score < 60) の動き"
+  steps={[
+    { expr: "score = 72 → false を返す", note: "まだわからないので、次へ" },
+    { expr: "score = 45 → true を返す", note: "1つ見つかったので、ここで終わる" },
+    { expr: "true", note: "88 は調べない" },
+  ]}
+/>
+
+<EvalSteps
+  title="[72, 45, 88].every((score) => score >= 60) の動き"
+  steps={[
+    { expr: "score = 72 → true を返す", note: "まだわからないので、次へ" },
+    { expr: "score = 45 → false を返す", note: "合わないものが見つかったので、ここで終わる" },
+    { expr: "false", note: "88 は調べない" },
+  ]}
+/>
+
+`some` は `||`（または）、`every` は `&&`（かつ）で、すべての要素の結果をつないだものと同じです。
+
+### filter・find との使い分け
+
+何を知りたいかで選びます。
+
+- `filter` … 合うものを**全部**ほしい（結果は配列）
+- `find` … 合うものを**1つ**ほしい（結果は要素か `undefined`）
+- `some` … 合うものが**あるか**知りたい（結果は `true` / `false`）
+- `every` … **全部合うか**知りたい（結果は `true` / `false`）
+
+<Warning title="空の配列では every が true になる">
+`[].every(...)` は `true`、`[].some(...)` は `false` です。`every` は「条件に合わないものが1つもない」と考えると、空の配列で `true` になる理由がわかります。
+「1人以上いて、全員が合格」を調べたいときは、`scores.length > 0 && scores.every(...)` と書きましょう。
+</Warning>
 
 ## reduce：すべての要素を1つの値にまとめる
 
