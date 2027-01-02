@@ -1,0 +1,653 @@
+import figPreview from '../figures/x40-preview.png';
+import figFlow from '../figures/x40-flow.png';
+
+## この演習で作るもの
+
+「演習：簡単なWebアプリを作る」の章の**ひとことメモ**を、**何人かで使えるアプリ**に育てます。
+
+- GitHub でログインした人だけが、メモを書ける
+- メモはデータベースに保存され、サーバーが再起動しても**消えない**
+- **自分のメモだけ**を消せる
+- 名前を押すと、その人のメモだけが並ぶ画面に移る
+
+<Figure src={figPreview} alt="完成イメージ：ブラウザで開いたひとことメモ。① 右上に、ログインしている人の名前 sato とログアウトのボタン。② 投稿のフォームは、ログインしている人にだけ表示される。③ 各メモに書いた人の名前があり、押すとその人のメモだけの画面へ移る。④ 削除ボタンは、sato が書いたメモにだけ表示される" width={1100} height={536} />
+
+新しいことはほとんど出てきません。データベース、認証、セキュリティ、デプロイの章で**別々に**学んだことを、1つのアプリにつなげます。
+
+<Hint title="この演習の進め方">
+設定と、データベースやログインのコードは、そのまま書き写して構いません。ただし、**1行ごとに何をしているか**を説明できるか、確かめながら進めましょう。
+「**だれに何を許すか**」を決める部分は、自分で書く問題になっています。
+</Hint>
+
+## ステップ1：プロジェクトを用意する
+
+「ひとことメモ」の `my-memo` フォルダで続けます。コミットしてから始めると、いつでも戻れます。
+
+```bash
+$ git switch -c database-and-login
+$ npm install drizzle-orm react-router
+$ npm install -D drizzle-kit
+$ npx wrangler d1 create my-memo-db     # 表示された database_id を、次の設定に書く
+```
+
+`wrangler.jsonc` に、データベースの設定を足します。
+
+```jsonc
+// wrangler.jsonc
+{
+  "name": "my-memo",
+  "main": "server/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "my-memo-db",
+      "database_id": "（表示された値）",
+      "migrations_dir": "drizzle"
+    }
+  ]
+}
+```
+
+マイグレーションの設定ファイルも作ります。
+
+```tsx
+// drizzle.config.ts
+import { defineConfig } from "drizzle-kit";
+
+export default defineConfig({
+  dialect: "sqlite",
+  schema: "./db/schema.ts",
+  out: "./drizzle",
+});
+```
+
+できあがりは、次のようになります（★は新しく作るファイル）。
+
+```text
+my-memo/
+├── db/schema.ts        ★ テーブルの定義（ステップ2）
+├── drizzle/            ★ マイグレーションの SQL（自動で作られる）
+├── server/
+│   ├── store.ts        ★ データベースの読み書き（ステップ2）
+│   ├── auth.ts         ★ ログイン（ステップ3）
+│   └── index.ts        API（ステップ4）
+├── src/
+│   ├── main.tsx
+│   ├── api.ts
+│   ├── App.tsx         ログインの状態と、画面の切り替え（ステップ5）
+│   ├── HomePage.tsx    ★ みんなのメモ
+│   ├── UserPage.tsx    ★ 人ごとのメモ
+│   └── App.module.css
+├── drizzle.config.ts   ★
+├── .dev.vars           ★ 手元用のシークレット（Git に入れない）
+└── wrangler.jsonc
+```
+
+## ステップ2：データベースに保存する
+
+テーブルは、メモ・利用者・セッションの3つです。
+
+```tsx
+// db/schema.ts
+import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+export const users = sqliteTable("users", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  githubId: integer("github_id").notNull().unique(), // GitHub 側の番号。同じ人を見分けるのに使う
+  name: text("name").notNull(),
+});
+
+export const sessions = sqliteTable("sessions", {
+  id: text("id").primaryKey(), // ランダムな文字列
+  userId: integer("user_id").notNull().references(() => users.id),
+  expiresAt: integer("expires_at").notNull(), // 有効期限（ミリ秒）
+});
+
+export const memos = sqliteTable("memos", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  userId: integer("user_id").notNull().references(() => users.id), // だれのメモか
+  text: text("text").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+```
+
+SQL を作り、手元のデータベースに適用します。
+
+```bash
+$ npx drizzle-kit generate
+$ npx wrangler d1 migrations apply my-memo-db --local
+```
+
+<Think title="考えてみよう：なぜ名前で見分けないのか">
+`users` に、名前だけでなく `githubId` も保存しています。GitHub の利用者名だけで同じ人かどうかを見分けると、何が困るでしょうか。
+</Think>
+
+<Answer title="答え合わせ">
+GitHub の利用者名は**変えられます**。名前で見分けると、変えた人は別人として扱われ、自分のメモを消せなくなります。
+さらに、空いた名前をほかの人が取ると、**その人が元の人のメモを消せてしまいます**。変わらない番号で見分けるのが基本です。
+</Answer>
+
+データベースを読み書きする関数は、1つのファイルにまとめます。
+
+```tsx
+// server/store.ts
+import { drizzle } from "drizzle-orm/d1";
+import { and, desc, eq, gt } from "drizzle-orm";
+import { memos, sessions, users } from "../db/schema";
+
+export type User = { id: number; name: string };
+export type Memo = { id: number; userId: number; author: string; text: string; createdAt: string };
+
+/** メモの一覧（新しい順）。書いた人の名前も、JOIN で一緒に取り出す */
+export async function listMemos(d1: D1Database): Promise<Memo[]> {
+  return drizzle(d1)
+    .select({ id: memos.id, userId: memos.userId, author: users.name, text: memos.text, createdAt: memos.createdAt })
+    .from(memos)
+    .innerJoin(users, eq(memos.userId, users.id))
+    .orderBy(desc(memos.id))
+    .limit(100);
+}
+
+export async function findMemo(d1: D1Database, id: number): Promise<{ id: number; userId: number } | undefined> {
+  return drizzle(d1).select({ id: memos.id, userId: memos.userId }).from(memos).where(eq(memos.id, id)).get();
+}
+
+export async function addMemo(d1: D1Database, user: User, text: string): Promise<Memo> {
+  const row = await drizzle(d1)
+    .insert(memos)
+    .values({ userId: user.id, text, createdAt: new Date().toISOString() })
+    .returning()
+    .get();
+  return { ...row, author: user.name };
+}
+
+export async function deleteMemo(d1: D1Database, id: number): Promise<void> {
+  await drizzle(d1).delete(memos).where(eq(memos.id, id));
+}
+
+/** 初めての人なら登録し、2回目以降は名前を新しくする */
+export async function saveUser(d1: D1Database, githubId: number, name: string): Promise<User> {
+  return drizzle(d1)
+    .insert(users)
+    .values({ githubId, name })
+    .onConflictDoUpdate({ target: users.githubId, set: { name } })
+    .returning({ id: users.id, name: users.name })
+    .get();
+}
+
+export async function createSession(d1: D1Database, id: string, userId: number, expiresAt: number): Promise<void> {
+  await drizzle(d1).insert(sessions).values({ id, userId, expiresAt });
+}
+
+/** セッション ID から、ログインしている人を探す。期限切れなら undefined */
+export async function findUserBySession(d1: D1Database, sessionId: string): Promise<User | undefined> {
+  return drizzle(d1)
+    .select({ id: users.id, name: users.name })
+    .from(sessions)
+    .innerJoin(users, eq(sessions.userId, users.id))
+    .where(and(eq(sessions.id, sessionId), gt(sessions.expiresAt, Date.now())))
+    .get();
+}
+
+export async function deleteSession(d1: D1Database, id: string): Promise<void> {
+  await drizzle(d1).delete(sessions).where(eq(sessions.id, id));
+}
+```
+
+API の中に直接書かずに分けておくと、API のコードは「**だれに何を許すか**」だけに集中できます。
+
+## ステップ3：GitHub でログインする
+
+パスワードを預からずに済むように、OAuth を使います（「認証」の章）。
+
+### GitHub にアプリを登録する
+
+GitHub の **Settings → Developer settings → OAuth Apps → New OAuth App** で、次のように入力します。
+
+- **Homepage URL**：`http://localhost:5173`
+- **Authorization callback URL**：`http://localhost:5173/api/auth/callback`
+
+登録したら、**Client ID** と、**Generate a new client secret** で作った値を、`.dev.vars` に書きます。
+
+```text
+GITHUB_CLIENT_ID=（Client ID）
+GITHUB_CLIENT_SECRET=（作った値）
+```
+
+<Warning title="先に .gitignore を確かめる">
+`.dev.vars` が `.gitignore` に入っていなければ、**今すぐ**足しましょう。Client secret を GitHub に push してしまったら、消すだけでは足りません。GitHub の画面で作り直します。
+</Warning>
+
+設定とシークレットから、`Env` などの型を作ります。
+
+```bash
+$ npx wrangler types       # worker-configuration.d.ts ができる
+```
+
+`tsconfig.app.json` の `include` にも足して、サーバーのコードを型チェックの対象にします。
+
+```json
+"include": ["src", "server", "db", "worker-configuration.d.ts"]
+```
+
+`wrangler.jsonc` や `.dev.vars` の項目を変えたら、`wrangler types` をもう一度実行します。
+
+### ログインの流れを書く
+
+<Figure src={figFlow} alt="ログインの流れ。① ブラウザが /api/auth/login を開くと、サーバーは state を Cookie に入れて、GitHub のログイン画面へ移動させる。② 許可すると、GitHub が code と state を付けて /api/auth/callback に戻す。③ サーバーは state が Cookie と同じかを確かめ、code をトークンに引きかえる。④ トークンで、だれなのかを聞く。⑤ 利用者とセッションをデータベースに保存し、セッション ID を Cookie で渡す" width={1100} height={918} />
+
+```tsx
+// server/auth.ts
+import { Hono } from "hono";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { createMiddleware } from "hono/factory";
+import { z } from "zod";
+import { createSession, deleteSession, findUserBySession, saveUser, type User } from "./store";
+
+// Env は wrangler types が作る型。Variables は、ミドルウェアから API に渡す値の型
+export type AppEnv = { Bindings: Env; Variables: { user: User | null } };
+
+const WEEK = 60 * 60 * 24 * 7; // 秒
+
+/** Cookie のセッション ID から、ログインしている人を調べておくミドルウェア */
+export const loadUser = createMiddleware<AppEnv>(async (c, next) => {
+  const sessionId = getCookie(c, "session");
+  const user = sessionId ? await findUserBySession(c.env.DB, sessionId) : undefined;
+  c.set("user", user ?? null);
+  await next();
+});
+
+const Token = z.object({ access_token: z.string() });
+const GitHubUser = z.object({ id: z.number(), login: z.string() });
+
+export const auth = new Hono<AppEnv>()
+  // ① GitHub のログイン画面へ移動させる
+  .get("/login", (c) => {
+    const url = new URL(c.req.url);
+    const state = crypto.randomUUID();
+    setCookie(c, "state", state, { httpOnly: true, secure: url.protocol === "https:", sameSite: "Lax", path: "/", maxAge: 600 });
+    const params = new URLSearchParams({
+      client_id: c.env.GITHUB_CLIENT_ID,
+      redirect_uri: `${url.origin}/api/auth/callback`,
+      state,
+    });
+    return c.redirect(`https://github.com/login/oauth/authorize?${params}`);
+  })
+  // ② GitHub から戻ってくる場所
+  .get("/callback", async (c) => {
+    const url = new URL(c.req.url);
+    const code = c.req.query("code");
+    const state = getCookie(c, "state");
+    deleteCookie(c, "state", { path: "/" });
+    if (!code || !state || state !== c.req.query("state")) return c.text("ログインをやり直してください", 400);
+
+    // ③ コードをトークンに引きかえる（サーバーどうしのやり取り）
+    const tokenRes = await fetch("https://github.com/login/oauth/access_token", {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify({
+        client_id: c.env.GITHUB_CLIENT_ID,
+        client_secret: c.env.GITHUB_CLIENT_SECRET,
+        code,
+        redirect_uri: `${url.origin}/api/auth/callback`,
+      }),
+    });
+    const token = Token.safeParse(await tokenRes.json());
+    if (!token.success) return c.text("ログインに失敗しました", 502);
+
+    // ④ トークンを使って、だれなのかを聞く
+    const userRes = await fetch("https://api.github.com/user", {
+      headers: { Authorization: `Bearer ${token.data.access_token}`, "User-Agent": "my-memo" },
+    });
+    const profile = GitHubUser.safeParse(await userRes.json());
+    if (!profile.success) return c.text("ログインに失敗しました", 502);
+
+    // ⑤ 利用者を登録し、セッションを作って Cookie で渡す
+    const user = await saveUser(c.env.DB, profile.data.id, profile.data.login);
+    const sessionId = crypto.randomUUID();
+    await createSession(c.env.DB, sessionId, user.id, Date.now() + WEEK * 1000);
+    setCookie(c, "session", sessionId, { httpOnly: true, secure: url.protocol === "https:", sameSite: "Lax", path: "/", maxAge: WEEK });
+    return c.redirect("/");
+  })
+  .post("/logout", async (c) => {
+    const sessionId = getCookie(c, "session");
+    if (sessionId) await deleteSession(c.env.DB, sessionId);
+    deleteCookie(c, "session", { path: "/" });
+    return c.json({ ok: true });
+  });
+```
+
+<Think title="考えてみよう：state は何のため？">
+`/callback` の最初で、`state` が Cookie の値と同じかを確かめています。この確認を消しても、ログインはできてしまいます。では、何のためにあるのでしょうか。
+</Think>
+
+<Answer title="答え合わせ">
+「**このブラウザが始めたログイン**」であることを確かめるためです。
+
+確認がないと、攻撃する人が**自分の** `code` を付けた URL を送り、開いた人を**攻撃する人のアカウント**でログインさせられます。気づかずに書いたメモは、攻撃する人のものになります（「セキュリティ」の章の CSRF の仲間です）。
+</Answer>
+
+<Hint title="さらに安全にするには">
+GitHub は、`state` に加えて **PKCE** という仕組みも勧めています。自分で書くと確かめることが増えていくので、本格的なアプリでは **Better Auth** のようなライブラリを使うのが現実的です。
+</Hint>
+
+## ステップ4：API で「だれに何を許すか」を決める
+
+`loadUser` を通ると、`c.get("user")` でログインしている人がわかります。型は `User | null` なので、確かめずに `user.id` と書くと型エラーになります。
+
+```tsx
+// server/index.ts
+import { Hono } from "hono";
+import { csrf } from "hono/csrf";
+import { z } from "zod";
+import { zValidator } from "@hono/zod-validator";
+import { auth, loadUser, type AppEnv } from "./auth";
+import { addMemo, deleteMemo, findMemo, listMemos } from "./store";
+
+const app = new Hono<AppEnv>()
+  .use("/api/*", csrf(), loadUser)
+  .route("/api/auth", auth)
+  .get("/api/me", (c) => c.json({ user: c.get("user") }))
+  .get("/api/memos", async (c) => c.json(await listMemos(c.env.DB)))
+  .post("/api/memos", zValidator("json", z.object({ text: z.string().trim().min(1).max(140) })), async (c) => {
+    const user = c.get("user");
+    if (!user) return c.json({ error: "ログインしてください" }, 401);
+    const { text } = c.req.valid("json");
+    return c.json(await addMemo(c.env.DB, user, text), 201);
+  })
+  .delete("/api/memos/:id", zValidator("param", z.object({ id: z.coerce.number() })), async (c) => {
+    const { id } = c.req.valid("param");
+    // TODO：消してよいかを確かめてから削除する
+    await deleteMemo(c.env.DB, id);
+    return c.json({ ok: true }, 200);
+  });
+
+export type AppType = typeof app;
+export default app;
+```
+
+`csrf()` は、ほかのサイトから送られてきた、データを変えるリクエストを断ります。
+
+<Exercise id="x40-api-owner">
+画面で削除ボタンを隠していても、API は直接呼べます。だから、**持ち主の確認は必ず API で**します。
+画面の側から `userId` を送ってもらって確かめるのは、間違いです。送られてくる値は、いくらでも書きかえられます。信じてよいのは、サーバーがセッションから調べた `user` だけです。
+</Exercise>
+
+<Think title="予想してから試そう">
+`npm run dev` を実行し、ログインしないまま、次を試しましょう。どんなステータスコードが返るでしょうか。
+
+```bash
+$ curl -i -X POST http://localhost:5173/api/memos \
+    -H "Content-Type: application/json" -d '{"text":"こんにちは"}'
+```
+</Think>
+
+<Answer title="答え合わせ">
+`401` です。画面にフォームがなくても、API は呼べます。そして、API の側で断れています。
+</Answer>
+
+## ステップ5：画面を作る
+
+`main.tsx` は、「画面遷移」の章と同じように `BrowserRouter` で囲みます。`api.ts` には、利用者の型を足します。
+
+```tsx
+// src/api.ts
+import { hc, type InferResponseType } from "hono/client";
+import type { AppType } from "../server";
+
+export const client = hc<AppType>("/");
+
+export type Memo = InferResponseType<typeof client.api.memos.$get>[number];
+export type User = { id: number; name: string };
+```
+
+`App.tsx` は、**ログインしている人**と**メモの一覧**を持ち、URL に合わせて画面を切り替えます。
+
+```tsx
+// src/App.tsx
+import { useEffect, useState } from "react";
+import { Link, Route, Routes } from "react-router";
+import { client, type Memo, type User } from "./api";
+import { HomePage } from "./HomePage";
+import { UserPage } from "./UserPage";
+import styles from "./App.module.css";
+
+export default function App() {
+  const [user, setUser] = useState<User | null>(null);
+  const [memos, setMemos] = useState<Memo[] | null>(null); // null は読み込み中
+
+  useEffect(() => {
+    (async () => {
+      const [meRes, memosRes] = await Promise.all([client.api.me.$get(), client.api.memos.$get()]);
+      setUser((await meRes.json()).user);
+      setMemos(await memosRes.json());
+    })();
+  }, []);
+
+  async function handleLogout() {
+    const res = await client.api.auth.logout.$post();
+    if (res.ok) setUser(null);
+  }
+
+  if (memos === null) return <p className={styles.empty}>読み込み中…</p>;
+
+  return (
+    <main className={styles.page}>
+      <header className={styles.header}>
+        <h1><Link to="/">ひとことメモ</Link></h1>
+        {user ? (
+          <p>
+            <Link to={`/users/${user.id}`}>{user.name}</Link>{" "}
+            <button onClick={handleLogout}>ログアウト</button>
+          </p>
+        ) : (
+          <a href="/api/auth/login">GitHub でログイン</a>
+        )}
+      </header>
+      <Routes>
+        <Route path="/" element={<HomePage user={user} memos={memos} setMemos={setMemos} onExpired={() => setUser(null)} />} />
+        <Route path="/users/:id" element={<UserPage memos={memos} />} />
+        <Route path="*" element={<p className={styles.empty}>ページが見つかりません</p>} />
+      </Routes>
+    </main>
+  );
+}
+```
+
+ログインのリンクだけ、`Link` ではなく `<a>` です。行き先が React の画面ではなく、**サーバーの API** だからです。
+
+みんなのメモの画面は、次のとおりです。
+
+```tsx
+// src/HomePage.tsx
+import { useState, type FormEvent } from "react";
+import { Link } from "react-router";
+import { client, type Memo, type User } from "./api";
+import styles from "./App.module.css";
+
+type Props = {
+  user: User | null;
+  memos: Memo[];
+  setMemos: (memos: Memo[]) => void;
+  onExpired: () => void; // ログインの期限が切れていたときに呼ぶ
+};
+
+export function HomePage({ user, memos, setMemos, onExpired }: Props) {
+  const [text, setText] = useState("");
+  const [error, setError] = useState("");
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError("");
+    const res = await client.api.memos.$post({ json: { text } });
+    // TODO：ログインの期限が切れていたとき（401）の処理
+    if (!res.ok) {
+      setError("メモは 1〜140 文字で入力してください");
+      return;
+    }
+    setMemos([await res.json(), ...memos]);
+    setText("");
+  }
+
+  async function handleDelete(id: number) {
+    setError("");
+    const res = await client.api.memos[":id"].$delete({ param: { id: String(id) } });
+    if (!res.ok) {
+      setError("削除できませんでした");
+      return;
+    }
+    setMemos(memos.filter((m) => m.id !== id));
+  }
+
+  return (
+    <>
+      {/* TODO：ログインしている人にだけ表示する */}
+      <form onSubmit={handleSubmit} className={styles.form}>
+        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={140} aria-label="メモ" />
+        <button type="submit" disabled={text.trim() === ""}>投稿</button>
+      </form>
+      {error && <p className={styles.error}>{error}</p>}
+      <ul className={styles.list}>
+        {memos.map((memo) => (
+          <li key={memo.id} className={styles.item}>
+            <span>{memo.text}</span>
+            <Link to={`/users/${memo.userId}`}>{memo.author}</Link>
+            {/* TODO：自分のメモにだけ表示する */}
+            <button onClick={() => handleDelete(memo.id)} aria-label={`「${memo.text}」を削除`}>削除</button>
+          </li>
+        ))}
+      </ul>
+      {memos.length === 0 && <p className={styles.empty}>まだメモはありません</p>}
+    </>
+  );
+}
+```
+
+<Exercise id="x40-home">
+画面での出し分けは、**使いやすくするため**のものです。守っているのは API の側です。
+画面を開いたまま1週間たつと、画面は「ログイン中」のままなのに、サーバーでは期限が切れています。`401` への対応がないと、利用者には理由がわかりません。
+</Exercise>
+
+<Think title="自分で書こう：人ごとのメモ">
+`src/UserPage.tsx` を作りましょう。
+
+- `memos` を props で受け取り、URL の `:id` の人のメモだけを表示する
+- 見出しに「〇〇 さんのメモ」と出す
+- 1件もなければ「この人のメモはありません」と出す
+</Think>
+
+<Answer>
+
+```tsx
+// src/UserPage.tsx
+import { useParams } from "react-router";
+import type { Memo } from "./api";
+import styles from "./App.module.css";
+
+export function UserPage({ memos }: { memos: Memo[] }) {
+  const { id } = useParams(); // string | undefined
+  const own = memos.filter((m) => m.userId === Number(id));
+  if (own.length === 0) return <p className={styles.empty}>この人のメモはありません</p>;
+
+  return (
+    <>
+      <h2>{own[0].author} さんのメモ</h2>
+      <ul className={styles.list}>
+        {own.map((m) => <li key={m.id} className={styles.item}>{m.text}</li>)}
+      </ul>
+    </>
+  );
+}
+```
+
+「画面遷移」の章と同じく、`id` は文字列なので、数に変換してから比べます。
+</Answer>
+
+見た目は、前の章の CSS に、ヘッダーの分を足します。
+
+```css
+/* src/App.module.css に足す */
+.header { display: flex; justify-content: space-between; align-items: center; }
+.header h1 a { color: inherit; text-decoration: none; }
+```
+
+### 2人分で確かめる
+
+`npm run dev` で開き、ログインしてメモを書きましょう。**再起動してもメモが残っている**ことも確かめます。
+
+ほかの人のメモは、手元のデータベースに直接入れて試せます。
+
+```bash
+$ npx wrangler d1 execute my-memo-db --local --command \
+    "INSERT INTO users (github_id, name) VALUES (1, 'test-user')"
+$ npx wrangler d1 execute my-memo-db --local --command \
+    "INSERT INTO memos (user_id, text, created_at) SELECT id, '別の人のメモ', '2027-01-10' FROM users WHERE name = 'test-user'"
+```
+
+再読み込みすると、「別の人のメモ」には削除ボタンが**ありません**。開発者ツールの Console から直接呼んで、`403` が返ることも確かめましょう（`2` は、別の人のメモの番号に変えます）。
+
+```js
+(await fetch("/api/memos/2", { method: "DELETE" })).status
+```
+
+## ステップ6：公開する
+
+本番には、本番用のデータベースとシークレットが要ります（「デプロイ」の章）。
+
+```bash
+$ npx wrangler d1 migrations apply my-memo-db --remote   # 本番のテーブルを作る
+$ npm run build
+$ npx wrangler deploy
+  https://my-memo.sato.workers.dev
+```
+
+URL が決まったら、GitHub に**本番用の OAuth App をもう1つ**登録します。URL は `http://localhost:5173` の代わりに、公開先のものを使います。
+
+- **Authorization callback URL**：`https://my-memo.sato.workers.dev/api/auth/callback`
+
+本番用の値を登録します。
+
+```bash
+$ npx wrangler secret put GITHUB_CLIENT_ID
+$ npx wrangler secret put GITHUB_CLIENT_SECRET
+```
+
+手元用と分けておくと、手元の値が漏れても、本番には影響しません。
+
+<Hint title="ログインに失敗するとき">
+- GitHub の画面に **redirect_uri** のエラーが出る：登録した callback URL と、1文字でも違っていないか（`http` と `https`、最後の `/`）
+- 「ログインに失敗しました」と出る：シークレットの値が違っていないか。`npx wrangler tail` でログも見る
+
+「デバッグ」の章のとおり、**どこまでは進んだか**から絞り込みましょう。
+</Hint>
+
+## チェックリスト
+
+- サーバーを再起動しても、メモが残っている
+- ログインしていないと、フォームも削除ボタンも表示されない。API を直接呼んでも `401` になる
+- ほかの人のメモは、画面からも API からも消せない
+- `/users/1` を再読み込みしても、同じ画面が出る。`/nazo` は「ページが見つかりません」になる
+- `git status` に `.dev.vars` が出てこない
+- 公開した URL に、スマートフォンからログインできる
+
+## 発展課題
+
+1. **友だちに使ってもらう**：何も説明せずに渡し、**どこで手が止まるか**を見る。気づいたことを Issue に書く
+2. **いいね**：`likes` テーブル（`user_id` と `memo_id`）を足す。1人が同じメモに2回押せないようにするには、どうすればよいか
+3. **自分のデータを消せるようにする**：利用者と、その人のメモ・セッションをすべて削除する API を作る
+4. **自分のアプリを作る**：「企画と設計」の章の1枚を書き、この構成で作ってみる
+
+<Answer title="2 のヒント">
+「`user_id` と `memo_id` の**組**は重ならない」という決まりを、テーブルに付けます。Drizzle では `primaryKey({ columns: [...] })` です。
+画面で押せなくするだけでは、同時に2回送られたときに防げません。**最後に守るのはデータベース**です。
+</Answer>
+
+<Answer title="3 のヒント">
+ほかのテーブルから番号で指されている行は、先に消せません。**メモ → セッション → 利用者**の順に消します。
+D1 の `batch` を使うと、全部成功するか、全部なかったことになるかのどちらかになります。
+</Answer>

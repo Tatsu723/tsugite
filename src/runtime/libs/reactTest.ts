@@ -19,6 +19,7 @@ const makeEvent = (value = '') => {
     defaultPrevented: false,
     preventDefault: () => void (e.defaultPrevented = true),
     stopPropagation() {},
+    button: 0, // 左クリック（React Router の Link が確かめる）
     target: { value },
     currentTarget: { value },
   };
@@ -55,6 +56,13 @@ export async function render(element: ReactElement) {
         while (form && form.type !== 'form') form = form.parent;
         form?.props.onSubmit?.(makeEvent());
       }
+      await settle();
+    },
+    /** リンク（a 要素）を押す */
+    async follow(label: string) {
+      const link = host('a').find((a) => textOf(a).trim() === label);
+      if (!link) throw new Error(`「${label}」のリンクが見つかりません`);
+      link.props.onClick?.(makeEvent());
       await settle();
     },
     async type(value: string, type = 'input') {

@@ -12,14 +12,18 @@ export async function loadLibs(ids: LibId[] = [], fresh: (name: string) => Promi
       modules['react'] = unwrap(react);
       modules['react/jsx-runtime'] = unwrap(jsx);
       modules['@test/react'] = test;
+    } else if (id === 'router') {
+      modules['react-router'] = { ...(await import('react-router')) };
     } else if (id === 'hono') {
-      const [hono, client, zod, validator] = await Promise.all([
+      const [hono, client, csrf, factory, zod, validator] = await Promise.all([
         import('hono'),
         import('hono/client'),
+        import('hono/csrf'),
+        import('hono/factory'),
         import('zod'),
         import('@hono/zod-validator'),
       ]);
-      Object.assign(modules, { hono, 'hono/client': client, zod, '@hono/zod-validator': validator });
+      Object.assign(modules, { hono, 'hono/client': client, 'hono/csrf': csrf, 'hono/factory': factory, zod, '@hono/zod-validator': validator });
     } else if (id === 'node') {
       const node = (await import('./node')).createNode(fresh);
       Object.assign(modules, node.modules);

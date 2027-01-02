@@ -1,7 +1,7 @@
 import type { LibId } from '../../content/types';
 
 /**
- * 模擬の環境（Node.js・Tauri）の型。本物の型定義は大きく、ブラウザの型ともぶつかるので、
+ * 模擬の環境（Node.js・Tauri）と React Router の型。本物の型定義は大きく、ブラウザの型ともぶつかるので、
  * 演習で使いそうな範囲だけを書いている。実装は node.ts / tauri.ts。
  */
 export const AMBIENT_TYPES: Partial<Record<LibId, string>> = {
@@ -11,6 +11,24 @@ declare module "*.module.css" {
   export default styles;
 }
 declare module "*.css" {}
+`,
+  router: `
+declare module "react-router" {
+  import type { AnchorHTMLAttributes, ReactElement, ReactNode } from "react";
+  type __To = string | { pathname?: string; search?: string; hash?: string };
+  export interface LinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> { to: __To; replace?: boolean }
+  export function Link(props: LinkProps): ReactElement;
+  export function NavLink(props: LinkProps & { end?: boolean }): ReactElement;
+  export function Routes(props: { children?: ReactNode }): ReactElement | null;
+  export function Route(props: { path?: string; index?: boolean; element?: ReactNode; children?: ReactNode }): ReactElement | null;
+  export function Outlet(): ReactElement | null;
+  export function BrowserRouter(props: { children?: ReactNode }): ReactElement;
+  export function MemoryRouter(props: { children?: ReactNode; initialEntries?: string[] }): ReactElement;
+  export function useParams(): Readonly<Record<string, string | undefined>>;
+  export function useNavigate(): (to: __To | number, options?: { replace?: boolean }) => void;
+  export function useLocation(): { pathname: string; search: string; hash: string };
+  export function useSearchParams(): [URLSearchParams, (next: URLSearchParams | Record<string, string>) => void];
+}
 `,
   node: `
 interface __Stats { size: number; mtime: Date; isFile(): boolean; isDirectory(): boolean }

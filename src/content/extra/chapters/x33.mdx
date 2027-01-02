@@ -24,7 +24,7 @@ Web アプリの基本の流れが、すべて入っています。
 
 <Note title="この演習のデータの置き場所">
 話を簡単にするため、メモはサーバーの**メモリ**に置きます。サーバーが再起動すると消えます。
-消えないように保存する方法は、このあとのデータベースの章で学びます。
+消えないように保存する方法はデータベースの章で学び、「演習：データベースとログインのあるアプリを作る」の章で、このアプリに組み込みます。
 </Note>
 
 <Hint title="この演習の進め方">
@@ -44,8 +44,12 @@ $ npm create vite@latest my-memo -- --template react-ts
 $ cd my-memo
 $ npm install
 $ npm install hono zod @hono/zod-validator
-$ npm install -D wrangler @cloudflare/vite-plugin
+$ npm install -D wrangler@4 @cloudflare/vite-plugin@1
 ```
+
+<Note title="バージョンを指定する理由">
+`@1` は「バージョン 1 の中で一番新しいもの」という意味です。`@cloudflare/vite-plugin` のバージョン 2 は、設定ファイルの形が変わり、このあと作る `wrangler.jsonc` を読みません。
+</Note>
 
 Cloudflare のプラグインを足すと、`npm run dev` 1つで画面と API の両方が動きます。
 
@@ -345,16 +349,14 @@ $ git commit -m "ひとことメモアプリを作成"
 ## 発展課題
 
 1. **「いいね」ボタン**：メモに `likes: number` を足し、`POST /api/memos/:id/like` で1つ増やす
-2. **データベースに保存する**：`memos` 配列を Cloudflare D1 のテーブルに置き換える（データベースの章のあとで）
-3. **ログインした人だけ投稿できるようにする**：投稿と削除を本人だけに制限する（「認証」の章のあとで）
-4. **XSS を確かめる**：`<script>alert(1)</script>` と投稿しても実行されない理由を説明する
+2. **XSS を確かめる**：`<script>alert(1)</script>` と投稿しても実行されない理由を説明する
 
 <Answer title="1 のヒント">
 - サーバー：`likes` は `0` から始める。該当するメモだけ、`map` と `{ ...m, likes: m.likes + 1 }` で置きかえる
 - 画面：API が返したメモで、同じ `id` のメモを置きかえる
 </Answer>
 
-<Answer title="4 のヒント">
+<Answer title="2 のヒント">
 JSX の `{memo.text}` は、文字列を **HTML ではなく文字として**画面に入れます。
 では、どんな書き方をすると危険でしょうか。React の `dangerouslySetInnerHTML` を調べてみましょう。
 </Answer>
