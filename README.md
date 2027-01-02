@@ -5,7 +5,7 @@ https://types-tips.app/
 プログラミング初学者が TypeScript を軸に学ぶための学習 Web アプリです。
 名前の「TSugite」は TS（TypeScript）と「継ぎ手」を重ねたもので、「つぎて」と読みます。木材をしっかり組み合わせる継ぎ手のように、TypeScript を軸にアプリ開発の知識をつないでいく教材です（旧名「TypeS（チップス）」「TypeScriptから始めるアプリ開発大全」）。
 仕様書にもとづく雛形で、**TypeScript編（第0〜25章）の本文と演習問題**を収録しています。
-周辺知識編（全33章）は読み物が中心で、コードを書く演習（React・Hono・Node.js・Tauri・Rust）は本文の途中に置き、ブラウザで採点します。
+周辺知識編（全37章）は読み物が中心で、コードを書く演習（React・Hono・Node.js・Tauri・Rust）は本文の途中に置き、ブラウザで採点します。
 
 ## 使い方
 
@@ -91,7 +91,7 @@ MDX では本文中の `{` `<` が JSX として解釈されるので、コー�
 
 `src/content/extra/exercises/xNN.ts` に書き、本文の置きたい場所に `<Exercise id="..." />` と書きます（中に書いた文章は、解答例の下に解説として出ます）。
 
-- `libs`：使うライブラリ。`react` と `hono`（Zod を含む）は本物、`node` と `tauri` は模擬の環境（`src/runtime/libs/`）。型と本体は、その問題を開いたとき・提出したときに初めて読み込む
+- `libs`：使うライブラリ。`react`・`router`（React Router）・`hono`（Zod を含む）は本物、`node` と `tauri` は模擬の環境（`src/runtime/libs/`）。型と本体は、その問題を開いたとき・提出したときに初めて読み込む
 - `support`：学習者には見せずに用意しておくファイル
 - `harness`：テスト用の JavaScript。学習者のファイルを import して動かす関数を書き、`tests` の `expr` から呼ぶ。React は `@test/react` の `render`、Node.js のコマンドは `@test/node` の `run` を使う
 - `reject`：使ってほしくない書き方

@@ -62,10 +62,13 @@ $ npx wrangler d1 create my-app-db
 // wrangler.jsonc
 {
   "d1_databases": [
-    { "binding": "DB", "database_name": "my-app-db", "database_id": "xxxxxxxx-xxxx-..." }
+    { "binding": "DB", "database_name": "my-app-db",
+      "database_id": "xxxxxxxx-xxxx-...", "migrations_dir": "drizzle" }
   ]
 }
 ```
+
+`migrations_dir` は、このあとの「マイグレーション」で作る SQL ファイルの置き場所です。
 
 ## Hono から使う
 

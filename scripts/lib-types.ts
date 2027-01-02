@@ -12,7 +12,7 @@ import type { Plugin } from 'vite';
 /** 型定義を集めるライブラリの組。値は学習者のコードから import できる名前 */
 const ENTRIES: Record<string, string[]> = {
   react: ['react', 'react/jsx-runtime'],
-  hono: ['hono', 'hono/client', 'zod', '@hono/zod-validator'],
+  hono: ['hono', 'hono/client', 'hono/csrf', 'hono/factory', 'zod', '@hono/zod-validator'],
 };
 
 const cache = new Map<string, Record<string, string>>();

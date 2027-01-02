@@ -16,8 +16,8 @@ export type Files = Record<string, string>;
  */
 export type ExerciseKind = 'output' | 'function' | 'type' | 'fix' | 'app' | 'config' | 'terminal';
 
-/** 演習で使えるライブラリの組。node と tauri は模擬の環境（src/runtime/libs/） */
-export type LibId = 'react' | 'hono' | 'node' | 'tauri';
+/** 演習で使えるライブラリの組。router は React Router（react と一緒に指定する）。node と tauri は模擬の環境（src/runtime/libs/） */
+export type LibId = 'react' | 'router' | 'hono' | 'node' | 'tauri';
 
 export type TestCase = {
   /** 学習者のコードと同じスコープで評価される式（JavaScript として書く） */

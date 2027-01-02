@@ -1,0 +1,171 @@
+import figRoutes from '../figures/x39-routes.png';
+
+「フロントエンド」の章のアプリは、画面が1つだけでした。この章では、一覧・詳細・設定のような**複数の画面**を、URL で切り替えられるようにします。
+
+## 状態で切り替えると、何が困るのか
+
+画面の切り替えは、状態だけでも書けます。
+
+```tsx
+const [page, setPage] = useState<"list" | "detail">("list");
+return page === "list" ? <ListPage /> : <DetailPage />;
+```
+
+ただし、URL がずっと同じなので、次のことができません。
+
+- 詳細の画面を**再読み込み**すると、一覧に戻ってしまう
+- 詳細の画面の URL を、**ほかの人に送れない**
+- ブラウザの**戻るボタン**で、前の画面に戻れない
+
+そこで、**どの画面を見せるかを URL で決めます**。これを**ルーティング**といいます。React では **React Router** がよく使われます。
+
+## React Router を入れる
+
+```bash
+$ npm install react-router
+```
+
+`main.tsx` で、アプリ全体を `BrowserRouter` で囲みます。
+
+```tsx
+// src/main.tsx
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router";
+import App from "./App";
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
+  </StrictMode>,
+);
+```
+
+<Note title="ほかの書き方を見かけたら">
+React Router には3つの使い方があります。この章で使うのは、一番簡単な **Declarative** モードです。古い記事にある `react-router-dom` は以前の名前で、今は `react-router` から import します。
+</Note>
+
+## URL と画面を対応させる
+
+`Routes` の中に、URL と画面の組を `Route` で並べます。
+
+```tsx
+// src/App.tsx
+import { Link, Route, Routes } from "react-router";
+
+export default function App() {
+  return (
+    <main>
+      <nav>
+        <Link to="/">一覧</Link>
+        <Link to="/settings">設定</Link>
+      </nav>
+
+      <Routes>
+        <Route path="/" element={<ListPage />} />
+        <Route path="/memos/:id" element={<DetailPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="*" element={<p>ページが見つかりません</p>} />
+      </Routes>
+    </main>
+  );
+}
+```
+
+<Figure src={figRoutes} alt="URL と画面の対応。/ は ListPage、/memos/2 は path が /memos/:id の Route に合って DetailPage になり、useParams で id に文字列の 2 が入る。/nazo はどれにも合わないので、* の「ページが見つかりません」になる。nav の部分は Routes の外にあるので、どの画面でも同じものが表示される" width={1120} height={504} />
+
+- `:id` は、**どんな文字でも入る場所**。1件ずつ `Route` を書かなくてよい
+- `*` は、どれにも合わなかったとき
+- `Routes` の**外**に書いたもの（`nav`）は、どの画面でも表示される
+
+## リンクで移動する
+
+画面の移動には、`<a href="...">` ではなく **`Link`** を使います。
+
+- `<a>`：ページ全体を読み込み直すので、**状態がすべて消える**
+- `Link`：URL だけを変えて、必要な部分だけを描き直す
+
+別のサイトへ移動するときは、`<a>` を使います。
+
+<Hint title="今いる画面のリンクを目立たせる">
+`Link` の代わりに `NavLink` を使うと、今の URL と合っているリンクに `active` というクラス名が付きます。
+</Hint>
+
+## URL から id を取り出す
+
+`:id` の部分は、`useParams` で取り出します。
+
+```tsx
+import { useParams } from "react-router";
+
+function DetailPage() {
+  const { id } = useParams(); // string | undefined
+  const memo = memos.find((m) => m.id === Number(id));
+  if (!memo) return <p>メモが見つかりません</p>;
+  return <h2>{memo.title}</h2>;
+}
+```
+
+URL は、利用者が**自由に書きかえられる入力**です。数ではない `id` や、ない `id` も届きます。必ず「見つからないとき」を用意しましょう。
+
+<TsPoint>
+`id` の型は `string | undefined` です。`m.id === id` と書くと、数と文字列の比較なので型エラーになり、変換し忘れに気づけます。
+</TsPoint>
+
+<Exercise id="x39-detail">
+どの画面を見ているかは、`useState` ではなく URL に入っています。だから、`/memos/3` を直接開いても、同じ画面になります。
+</Exercise>
+
+## 操作のあとに移動する
+
+「保存したら一覧に戻る」のように、プログラムから移動するには `useNavigate` を使います。
+
+```tsx
+import { useNavigate } from "react-router";
+
+function NewMemoPage() {
+  const navigate = useNavigate();
+
+  async function handleSave(title: string) {
+    const ok = await saveMemo(title);
+    if (ok) navigate("/"); // 保存できたときだけ移動する
+  }
+  // ...
+}
+```
+
+利用者が押して移動するだけなら、`Link` を使いましょう。新しいタブで開く、読み上げソフトでリンクとして読む、といったブラウザの機能がそのまま働きます。
+
+## 絞り込みも URL に入れる
+
+検索の言葉や並び順を、URL のクエリ（`?q=牛乳`）に入れると、**絞り込んだ状態のまま**再読み込みや共有ができます。
+
+```tsx
+import { useSearchParams } from "react-router";
+
+function SearchBox() {
+  const [params, setParams] = useSearchParams();
+  const q = params.get("q") ?? ""; // string | null なので、?? で補う
+  return <input value={q} onChange={(e) => setParams({ q: e.target.value })} aria-label="検索" />;
+}
+```
+
+使い分けの目安は、「**この画面を人に送ったとき、相手にも同じものを見せたいか**」です。見せたいものは URL に、入力途中の文字や、メニューの開閉などは状態に置きます。
+
+## 公開するときの注意
+
+`/memos/2` を直接開くと、ブラウザは**サーバー**に `/memos/2` をお願いします。しかし、そんなファイルはないので、何もしなければ `404` になります。
+
+そこで、どの URL でも `index.html` を返すように、サーバーを設定します。Cloudflare Workers では、`wrangler.jsonc` の次の1行です。
+
+```jsonc
+"not_found_handling": "single-page-application"
+```
+
+開発サーバーでは、はじめからそうなっています。「**手元では動くのに、公開すると再読み込みで 404**」になったら、ここを確かめましょう。
+
+<Warning title="画面を隠しても、守ったことにはならない">
+ログインしていない人に管理画面を**表示しない**だけでは、データは守れません。API は、画面を通らずに直接呼べるからです。見せてよいかは、必ず**サーバー側**で確かめます（「認証」の章）。
+</Warning>
